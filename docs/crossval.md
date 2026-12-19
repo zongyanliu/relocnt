@@ -1,0 +1,3 @@
+## Replication plan for the linear readout
+
+This is a follow-up after examining X1b and the secondary panels. Reuse the five R2 protein family folds exactly. Compare a 15-position linear head against the site-only CNN-BiLSTM on identical supervised proteins, embeddings cropped to 200, batch order determined by each seed, optimizer and stopping. Three seeds per fold. Report pooled out-of-fold exact and ±2 for cTP and mTP, then by MS flag. Include SP as context. No tuning or noninferiority claim. Also refit the linear head excluding ICP55 from both training and validation, and score once on X1b. No change in the choice of decoder will be based on these checks.

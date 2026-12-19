@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.npz
+*.h5
+*.dmnd
+*.diamond
+*.mmseqs
+*.fa
+*.fasta
+*.log
+*.xlsx
+tmp-*/
