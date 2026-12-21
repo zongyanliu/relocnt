@@ -10,3 +10,9 @@ __pycache__/
 *.log
 *.xlsx
 tmp-*/
+
+# shipped release artefacts and the offline example
+!release/*.pt
+!release/thresholds.json
+!example/plant_example_embeddings.h5
+!example/plant_example.fasta

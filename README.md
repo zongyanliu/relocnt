@@ -1,9 +1,77 @@
-# Reference choice in N-terminus prediction benchmarks
+# ntermset
 
-Code and position tables for a paired evaluation of predicted protein N-terminal
-cleavage positions in plastid- and mitochondrion-targeted proteins. The analysis asks how
-much a benchmark result depends on which experimentally supported start is treated as the
-reference, and which method comparisons hold across every admissible choice.
+Calibrated candidate sets for the mature N-termini of plant organellar proteins.
+
+Given a plant plastid- or mitochondrion-targeted protein, `ntermset` returns a set of
+candidate mature N-terminal positions rather than a single position, with a coverage
+level fixed before release. At a nominal 80 per cent the set holds about five positions.
+
+A set is the right output because the truth is a set. Where two experimental references
+exist for the same protein they differ by more than four residues in 125 of 498 proteins,
+so no single predicted position can agree with both; and 97 of 340 plastid and 288 of 525
+mitochondrial proteins carry more than one supported start.
+
+## Scope
+
+The released thresholds were calibrated on six plant organellar benchmarks. **The tool is
+for plant proteins.** Applied to metazoan proteins the same construction over-covers with
+sets one to two orders of magnitude wider, and for fungi it could not be calibrated at
+all, because group-conditional calibration needs at least two benchmarks in a kingdom.
+
+## Using the tool
+
+```bash
+pip install torch numpy h5py esm
+python -m ntermset.predict proteins.fasta --out sets.tsv --level 80
+```
+
+`--level` takes 80 or 90. With `--embeddings` the language model is skipped and
+per-residue ESM-C 600M embeddings are read from an HDF5 file keyed by record name.
+
+To confirm the release reproduces, on CPU, with no model download:
+
+```bash
+python -m ntermset.selfcheck
+```
+
+It rescores five bundled proteins from their bundled embeddings, checks the candidate sets
+against `example/expected_sets_80.tsv` and `example/expected_sets_90.tsv`, and reports how
+many have their observed start inside the set. Three of five at nominal 80 per cent and
+four of five at nominal 90 per cent is what the shipped release produces; five proteins
+say nothing about the method's coverage, for which see the figures below.
+
+## How the sets are built
+
+A frozen ESM-C 600M encoder gives per-residue features, a small convolutional head gives
+one sigmoid per residue, and the three released seeds are averaged. A position enters the
+set when one minus that posterior falls at or below a threshold. The threshold is an
+empirical split-conformal quantile of the same score on the calibration benchmarks, with
+the finite-sample correction, so the guarantee is marginal over proteins from that
+population and not conditional on any one protein.
+
+Training used the project's weak and strong label pool with every protein homologous to
+any calibration benchmark removed, 4,141 of 4,548. Benchmark proteins were never trained
+on. `release/thresholds.json` records the thresholds, the calibration benchmarks, the
+training counts and the hyperparameters.
+
+## Measured behaviour
+
+Leave-one-benchmark-out over the plant benchmarks, calibrating on the others and scoring
+the held-out one, families disjoint between calibration and test:
+
+| nominal | proteins | coverage | median set |
+| --- | --- | --- | --- |
+| 80% | 642 | 0.8006 | 5 |
+| 90% | 642 | 0.9003 | 17 |
+
+Taking the worst of the three seeds in every fold still gives 0.7937 at nominal 80 per
+cent with a median set of five. Across the 665 calibration proteins 13, or 2.0 per cent,
+receive an empty set at nominal 80 per cent; an empty set is a legitimate conformal
+output and is reported as `n_candidates` 0 rather than silently filled.
+
+The deployed head trains on the union-removed pool, so it is no sharper than any
+leave-one-out fold, its threshold no smaller, and its realised coverage at or above these
+figures.
 
 ## What runs without the research environment
 
@@ -46,6 +114,9 @@ Two environment variables replace paths that were previously hard-coded:
 
 | path | contents |
 | --- | --- |
+| `ntermset/` | the tool: model, prediction CLI and offline self-check |
+| `release/` | the three released heads and the frozen thresholds |
+| `example/` | five plant proteins, their embeddings and the expected output |
 | `benchmark/` | de-identified position tables and the standard-library scorer |
 | `pipeline/` | the scripts that produced the tables |
 | `docs/REPORT.md` | the full internal report, including analyses not in the manuscript |
