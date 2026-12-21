@@ -16,3 +16,5 @@ tmp-*/
 !release/thresholds.json
 !example/plant_example_embeddings.h5
 !example/plant_example.fasta
+dist/
+.venv/

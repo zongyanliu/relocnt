@@ -18,20 +18,48 @@ for plant proteins.** Applied to metazoan proteins the same construction over-co
 sets one to two orders of magnitude wider, and for fungi it could not be calibrated at
 all, because group-conditional calibration needs at least two benchmarks in a kingdom.
 
+## Install
+
+Scoring runs on CPU and needs no GPU. The recommended route uses
+[uv](https://docs.astral.sh/uv/) and the wheel from the matching release; for pip, conda,
+Docker, Apptainer and batch systems see
+[docs/alternative_installation_methods.md](docs/alternative_installation_methods.md).
+
+```bash
+git clone https://github.com/zongyanliu/ntermset.git
+cd ntermset
+
+uv venv
+source .venv/bin/activate
+bash scripts/install_release.sh
+```
+
+Or from source:
+
+```bash
+uv sync --extra embed
+source .venv/bin/activate
+```
+
+The `embed` extra pulls in `esm` and downloads the ESM-C 600M weights, about 2.4 GB, on
+first use. It is needed only to embed sequences here. Scoring from precomputed embeddings,
+and the self-check, need just `numpy`, `h5py` and `torch`, so a reviewer can confirm the
+release without it.
+
 ## Using the tool
 
 ```bash
-pip install torch numpy h5py esm
-python -m ntermset.predict proteins.fasta --out sets.tsv --level 80
+ntermset proteins.fasta --out sets.tsv --level 80
 ```
 
-`--level` takes 80 or 90. With `--embeddings` the language model is skipped and
-per-residue ESM-C 600M embeddings are read from an HDF5 file keyed by record name.
+`--level` takes 80 or 90. With `--embeddings` the language model is skipped and per-residue
+ESM-C 600M embeddings are read from an HDF5 file keyed by record name. The module form
+`python -m ntermset.predict` works the same way.
 
 To confirm the release reproduces, on CPU, with no model download:
 
 ```bash
-python -m ntermset.selfcheck
+ntermset-selfcheck
 ```
 
 It rescores five bundled proteins from their bundled embeddings, checks the candidate sets
@@ -115,6 +143,9 @@ Two environment variables replace paths that were previously hard-coded:
 | path | contents |
 | --- | --- |
 | `ntermset/` | the tool: model, prediction CLI and offline self-check |
+| `pyproject.toml`, `environment.yml`, `Dockerfile` | the install routes |
+| `scripts/install_release.sh` | wheel installer used by the recommended route |
+| `docs/alternative_installation_methods.md` | pip, conda, Docker, Apptainer, batch systems |
 | `release/` | the three released heads and the frozen thresholds |
 | `example/` | five plant proteins, their embeddings and the expected output |
 | `benchmark/` | de-identified position tables and the standard-library scorer |

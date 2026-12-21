@@ -12,13 +12,11 @@ from pathlib import Path
 import numpy as np
 
 from .model import WINDOW, load_heads, posterior
+from .paths import find_data
 from .predict import LEVELS, read_fasta
 
-ROOT = Path(__file__).resolve().parent.parent
-
-
 def main(argv=None):
-    rel, ex = ROOT / "release", ROOT / "example"
+    rel, ex = find_data("release"), find_data("example")
     meta = json.loads((rel / "thresholds.json").read_text())
     nets = load_heads(rel, "cpu")
     import h5py

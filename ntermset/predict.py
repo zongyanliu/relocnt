@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from .model import WINDOW, load_heads, posterior
+from .paths import find_data
 
 MAX_LEN = 1022
 LEVELS = {80: "threshold_alpha_0.20", 90: "threshold_alpha_0.10"}
@@ -57,14 +58,16 @@ def main(argv=None):
     ap.add_argument("--out", required=True, help="tab-delimited output, must not exist")
     ap.add_argument("--level", type=int, default=80, choices=sorted(LEVELS),
                     help="nominal coverage, per cent (default 80)")
-    ap.add_argument("--release", type=Path,
-                    default=Path(__file__).resolve().parent.parent / "release",
-                    help="directory holding head_seed*.pt and thresholds.json")
+    ap.add_argument("--release", type=Path, default=None,
+                    help="directory holding head_seed*.pt and thresholds.json; "
+                         "defaults to the bundled release")
     ap.add_argument("--embeddings", type=Path,
                     help="precomputed HDF5 keyed by record name, to skip the language model")
     ap.add_argument("--device", default="cpu")
     args = ap.parse_args(argv)
 
+    if args.release is None:
+        args.release = find_data("release")
     meta = json.loads((args.release / "thresholds.json").read_text())
     q = meta[LEVELS[args.level]]
     nets = load_heads(args.release, args.device)

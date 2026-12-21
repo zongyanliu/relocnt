@@ -1,0 +1,54 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ntermset"
+version = "0.1.0"
+description = "Calibrated candidate sets for the mature N-termini of plant organellar proteins"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+classifiers = [
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+dependencies = [
+  "numpy>=1.23",
+  "h5py>=3.7",
+  "torch>=2.0",
+]
+
+[project.optional-dependencies]
+# The language model is needed only to embed sequences. Scoring from precomputed
+# embeddings, and the self-check, run without it.
+embed = ["esm>=3.0"]
+
+[project.scripts]
+ntermset = "ntermset.predict:main"
+ntermset-selfcheck = "ntermset.selfcheck:main"
+
+[project.urls]
+Repository = "https://github.com/zongyanliu/ntermset"
+
+# uv resolves torch from the CPU index. Passing the CPU index together with PyPI on the
+# command line does not work: PyPI wins and the CUDA build is installed instead.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["ntermset"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"release" = "ntermset/release"
+"example" = "ntermset/example"
+
+[tool.hatch.build.targets.sdist]
+include = ["ntermset", "release", "example", "benchmark", "docs", "README.md", "LICENSE"]
