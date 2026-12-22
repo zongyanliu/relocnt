@@ -102,12 +102,22 @@ charged a miss; the `reported` column says how often each one answered at all.
 | TargetP 2.0 | 67 | 108 | 155 |
 | per-residue cleavage head released earlier | 75 | 157 | 211 |
 
-Read the ±2 column with care. Restricted to the proteins each tool actually answers,
-DeepMaT reaches 140 of 173, or 80.9 per cent, against this release's 166 of 211, or 78.7 per
-cent — within ±2 the apparent margin is coverage, not accuracy. The exact-match column is
-where the release is genuinely ahead, 49.8 per cent against 43.4 and 43.2 per cent, and exact
-matches are what a construct needs. The same-feature deep decoder is a wash, which is the
-point of shipping the linear one.
+Charging a miss for silence could flatter us, so the comparison is repeated on the proteins
+each tool actually answers, paired protein by protein, with 10,000 family-clustered resamples:
+
+| restricted to | n | this release | comparator | difference, percentage points |
+| --- | --- | --- | --- | --- |
+| DeepMaT answered, exact | 173 | 94 | 75 | +10.98 [3.57, 18.56] |
+| DeepMaT answered, ±2 | 173 | 149 | 140 | +5.20 [0.58, 10.33] |
+| TargetP answered, exact | 155 | 85 | 67 | +11.61 [3.82, 19.50] |
+| TargetP answered, ±2 | 155 | 135 | 108 | +17.42 [10.90, 24.50] |
+
+The lead survives on the same proteins, at both tolerances, with every interval excluding
+zero. Comparing each tool's rate on its own answered subset would be misleading in the other
+direction: DeepMaT reaches 80.9 per cent within ±2 on the 173 it answers, but on those same
+173 this release reaches 86.1 per cent, because the proteins a tool declines are the harder
+ones. The same-feature deep decoder stays a wash whichever subset is used, which is the point
+of shipping the linear one.
 
 Third-party tools may have training overlap with these reference sites, and exposure of the
 language model during pretraining cannot be excluded.
