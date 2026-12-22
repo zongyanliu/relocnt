@@ -220,24 +220,26 @@ def figure2():
             color=MUTED)
 
     # c  is the score trustworthy
+    # Two lines, not bars: the panel's whole content is that one curve climbs and the
+    # other does not, and a bar chart cannot show "flat".
     ax = fig.add_subplot(gs[2])
     tag(ax, 'c', dx=-0.30)
     r = pd.read_table('results/recheck_reliability.tsv')
     xs = np.arange(len(r))
-    ax.bar(xs, r.exact_rate, width=.66, color=BLUE, ec='white', lw=1.1, zorder=2)
-    ax.plot(xs, r.near_rate, '-', color=MUTED, lw=1.2, zorder=4)
-    ax.plot(xs, r.near_rate, 's', ms=3.0, color=MUTED, mec='white', mew=.5, zorder=5)
-    for x, n in zip(xs, r.n):
-        ax.text(x, 1.02, f'{n}', ha='center', va='bottom', fontsize=5.4, color=MUTED)
-    ax.text(-.95, 1.02, 'n =', ha='left', va='bottom', fontsize=5.4, color=MUTED)
-    ax.text(2, .885, 'within ±2', ha='center', va='bottom', fontsize=6, color=MUTED)
-    ax.text(3, .685, 'exact', ha='center', va='bottom', fontsize=6, color=BLUE)
-    ax.set_xticks(xs, ['≤0.2', '0.2–\n0.4', '0.4–\n0.6', '0.6–\n0.8', '>0.8'])
-    ax.tick_params(axis='x', labelsize=5.6)
-    ax.set_xlabel('score of the top position', labelpad=2)
+    ax.plot(xs, r.near_rate, '-', color=GREY, lw=1.3, zorder=2)
+    ax.plot(xs, r.near_rate, 's', ms=3.6, color=GREY, mec='white', mew=.6, zorder=3)
+    ax.plot(xs, r.exact_rate, '-', color=BLUE, lw=1.5, zorder=4)
+    ax.plot(xs, r.exact_rate, 'o', ms=4.0, color=BLUE, mec='white', mew=.6, zorder=5)
+    ax.text(1.55, .895, 'within ±2 of the true site', ha='center', va='bottom',
+            fontsize=5.8, color=MUTED)
+    ax.text(2.45, .47, 'exact', ha='center', va='top', fontsize=6.2, color=BLUE)
+    ax.set_xticks(xs, ['≤.2', '.2–.4', '.4–.6', '.6–.8', '>.8'])
+    ax.tick_params(axis='x', labelsize=5.8, pad=1.5)
+    ax.set_xlabel('score of the top position', labelpad=3)
     ax.set_ylabel('hit rate, 166-protein panel', fontsize=6.5)
+    ax.set_yticks([0, .25, .50, .75, 1.0], ['0', '0.25', '0.50', '0.75', '1.0'])
     ax.set_ylim(0, 1.0)
-    ax.set_xlim(-.85, len(r) - .40)
+    ax.set_xlim(-.55, len(r) - .55)
     save(fig, 'figure2')
 
 
@@ -382,38 +384,65 @@ def figure4():
 
 # ==================================================================== figure 5
 def figure5():
+    """Same frozen features, same split, same three seeds, only the prediction layer
+    differs. The deep decoder is shown at both training budgets that were run, because
+    the spread between them is larger than its distance from the linear readout."""
     n = 166
     pts = [('single position\nwidth 1', 1152, 84, 125),
-           ('this release\nwidth 15', 17280, 85, 127),
-           ('convolutional\nrecurrent decoder', 1.1e7, 87, 129)]
-    x = [p[1] for p in pts]
-    ex = [p[2] / n for p in pts]
-    nr = [p[3] / n for p in pts]
-    fig, ax = plt.subplots(figsize=(ONE, 2.05))
-    ax.plot(x, nr, '-', color=GREY, lw=1.3, zorder=2)
-    ax.plot(x, nr, 's', ms=4.0, color=GREY, mec='white', mew=.7, zorder=3, label='within ±2')
-    ax.plot(x, ex, '-', color=BLUE, lw=1.4, zorder=4)
-    ax.plot(x, ex, 'o', ms=4.4, color=BLUE, mec='white', mew=.7, zorder=5, label='exact')
+           ('this release\nwidth 15', 17280, 85, 127)]
+    deep_x = 1.1e7
+    deep_ex, deep_nr = (82, 87), (128, 129)
+    fig, ax = plt.subplots(figsize=(ONE, 2.15))
+
+    x = [p[1] for p in pts] + [deep_x]
+    ax.plot(x, [p[3] / n for p in pts] + [np.mean(deep_nr) / n], '-',
+            color=GREY, lw=1.3, zorder=2)
+    ax.plot([p[1] for p in pts], [p[3] / n for p in pts], 's', ms=4.0, color=GREY,
+            mec='white', mew=.7, zorder=3, label='within ±2')
+    ax.plot(x, [p[2] / n for p in pts] + [np.mean(deep_ex) / n], '-',
+            color=BLUE, lw=1.4, zorder=4)
+    ax.plot([p[1] for p in pts], [p[2] / n for p in pts], 'o', ms=4.4, color=BLUE,
+            mec='white', mew=.7, zorder=5, label='exact')
+
+    # the deep decoder at both budgets
+    ax.plot([deep_x, deep_x], [deep_ex[0] / n, deep_ex[1] / n], '-', color=BLUE,
+            lw=1.1, zorder=5, solid_capstyle='butt')
+    ax.plot([deep_x] * 2, [e / n for e in deep_ex], 'o', ms=4.0, color='white',
+            mec=BLUE, mew=1.1, zorder=6)
+    ax.plot([deep_x] * 2, [r / n for r in deep_nr], 's', ms=3.6, color='white',
+            mec=GREY, mew=1.0, zorder=6)
+    ax.text(deep_x * 1.9, deep_ex[1] / n, '87', fontsize=6.2, color=BLUE,
+            va='center', ha='left')
+    ax.text(deep_x * 1.9, deep_ex[0] / n, '82', fontsize=6.2, color=BLUE,
+            va='center', ha='left')
+    ax.annotate('two training\nbudgets', xy=(deep_x, deep_ex[1] / n),
+                xytext=(1.1e6, .635), fontsize=5.7, color=BLUE, ha='center', va='bottom',
+                linespacing=1.3,
+                arrowprops=dict(arrowstyle='-', lw=.6, color=BLUE, shrinkB=4))
+
     for name, xx, e, r in pts:
-        bold = 'bold' if xx == 17280 else 'normal'
-        ax.text(xx, e / n - .018, str(e), ha='center', va='top', fontsize=6.2,
-                color=BLUE, fontweight=bold)
+        lab = f'{e}\nthis release' if xx == 17280 else str(e)
+        ax.text(xx, e / n - .020, lab, ha='center', va='top', fontsize=6.2,
+                color=BLUE, linespacing=1.3,
+                fontweight='bold' if xx == 17280 else 'normal')
         ax.text(xx, r / n + .018, str(r), ha='center', va='bottom', fontsize=6.2,
                 color=MUTED)
 
     ax.set_xscale('log')
-    ax.set_xlim(3e2, 6e7)
-    ax.set_ylim(.44, .90)
-    ax.set_xlabel('trainable parameters in the prediction layer (log scale)', labelpad=3)
+    ax.set_xlim(3e2, 1.2e8)
+    ax.set_ylim(.42, .90)
+    ax.set_xlabel('trainable parameters, log scale', labelpad=3)
     ax.set_ylabel('hit rate, 166-protein panel', fontsize=6.5)
     ax.set_yticks([.5, .6, .7, .8], ['0.5', '0.6', '0.7', '0.8'])
-    ax.set_xticks(x, ['single position\nwidth 1\n1,152', 'this release\nwidth 15\n17,280',
-                      'convolutional recurrent\ndecoder\n~1.1 × 10$^7$'])
+    ax.set_xticks([p[1] for p in pts] + [deep_x],
+                  ['width 1\n1,152', 'width 15\n17,280',
+                   'conv.–recurrent\n~1.1 × 10$^7$'])
+
     ax.tick_params(axis='x', which='minor', length=0)
     ax.tick_params(axis='x', labelsize=5.7)
-    ax.legend(loc='center left', bbox_to_anchor=(.02, .50), handlelength=1.2,
+    ax.legend(loc='center left', bbox_to_anchor=(.02, .42), handlelength=1.2,
               borderaxespad=.2, labelspacing=.3)
-    ax.text(3.4e2, .885, 'four orders of magnitude of capacity,\nthree proteins of difference',
+    ax.text(3.4e2, .885, 'four orders of magnitude of capacity,\nno resolvable difference',
             fontsize=5.9, va='top', color=INK, linespacing=1.35)
     save(fig, 'figure5')
 

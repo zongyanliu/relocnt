@@ -1,0 +1,3 @@
+subset	radius	a	b	n	families	hits_a	hits_b	rate_a	rate_b	win	loss	delta	lo	hi	cp_lo	cp_hi
+all	0	linear	w1	166	145	85	84	0.512048	0.506024	17	16	0.006024	-0.060976	0.073178	-0.104037	0.115769
+all	2	linear	w1	166	145	127	125	0.765060	0.753012	6	4	0.012048	-0.024390	0.049689	-0.055060	0.078172

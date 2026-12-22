@@ -1,0 +1,5 @@
+radius	a	b	hits_a	hits_b	win	loss	delta	lo	hi
+0	w15	deep_tuned	85	82	7	4	1.81	-1.89	5.85
+0	deep_tuned	deep_match	82	87	1	6	-3.01	-6.1	0.0
+2	w15	deep_tuned	127	128	1	2	-0.6	-2.89	1.23
+2	deep_tuned	deep_match	128	129	2	3	-0.6	-3.43	1.86
