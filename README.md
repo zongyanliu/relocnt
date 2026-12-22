@@ -90,34 +90,43 @@ hyperparameters.
 
 ## Measured behaviour
 
-On 211 plant organellar proteins from the X1b panel, after excluding every sequence
-homologous to this head's training pool. A tool that reports no position for a protein is
-charged a miss; the `reported` column says how often each one answered at all.
+On 166 plant organellar proteins (145 sequence clusters) from the X1b panel, after excluding
+every sequence homologous to this head's own training pool. "Homologous" means a bidirectional
+DIAMOND and MMseqs2 hit at ≥30 per cent identity, ≥50 per cent coverage on both sides and
+E ≤ 1e−5, against all 6,040 sequences (5,523 training, 517 validation) the head actually saw.
+A tool that reports no position for a protein is charged a miss; the `reported` column says how
+often each one answered at all. The panel is 150 plastid and 16 mitochondrial proteins, so
+these figures speak to plastid transit peptides.
 
 | predictor | exact | within ±2 | reported |
 | --- | --- | --- | --- |
-| **this release, linear readout** | **105** | **166** | 211 |
-| convolutional recurrent decoder, same features | 107 | 168 | 211 |
-| DeepMaT, native output | 75 | 140 | 173 |
-| TargetP 2.0 | 67 | 108 | 155 |
-| per-residue cleavage head released earlier | 75 | 157 | 211 |
+| **this release, linear readout** | **85** | **127** | 166 |
+| convolutional recurrent decoder, same features | 87 | 129 | 166 |
+| DeepMaT, native output | 67 | 111 | 139 |
+| TargetP 2.0 | 54 | 80 | 117 |
+| per-residue cleavage head released earlier | 64 | 124 | 166 |
 
 Charging a miss for silence could flatter us, so the comparison is repeated on the proteins
 each tool actually answers, paired protein by protein, with 10,000 family-clustered resamples:
 
 | restricted to | n | this release | comparator | difference, percentage points |
 | --- | --- | --- | --- | --- |
-| DeepMaT answered, exact | 173 | 94 | 75 | +10.98 [3.57, 18.56] |
-| DeepMaT answered, ±2 | 173 | 149 | 140 | +5.20 [0.58, 10.33] |
-| TargetP answered, exact | 155 | 85 | 67 | +11.61 [3.82, 19.50] |
-| TargetP answered, ±2 | 155 | 135 | 108 | +17.42 [10.90, 24.50] |
+| DeepMaT answered, exact | 139 | 79 | 67 | +8.63 [0.73, 16.54] |
+| DeepMaT answered, ±2 | 139 | 118 | 111 | +5.04 [0.00, 10.61] |
+| TargetP answered, exact | 117 | 66 | 54 | +10.26 [1.71, 19.01] |
+| TargetP answered, ±2 | 117 | 100 | 80 | +17.09 [9.40, 25.22] |
 
-The lead survives on the same proteins, at both tolerances, with every interval excluding
-zero. Comparing each tool's rate on its own answered subset would be misleading in the other
-direction: DeepMaT reaches 80.9 per cent within ±2 on the 173 it answers, but on those same
-173 this release reaches 86.1 per cent, because the proteins a tool declines are the harder
-ones. The same-feature deep decoder stays a wash whichever subset is used, which is the point
-of shipping the linear one.
+The lead over both third-party tools survives on the same proteins at the exact tolerance, and
+over TargetP 2.0 at ±2 as well; against DeepMaT at ±2 the interval's lower bound sits on
+zero, so that one margin is not established. The margin is stable against how the exclusion is
+drawn: across identity thresholds from 25 to 40 per cent and coverage thresholds from none to
+70 per cent, the panel ranges from 136 to 194 proteins and the exact-match lead stays between
++10.3 and +13.4 points over DeepMaT and between +17.6 and +21.1 over TargetP 2.0.
+
+The same-feature deep decoder is two to four proteins ahead of the linear readout in every one
+of those settings, and no interval separates them; a single-position (width 1) linear readout
+reaches 84. Shipping the linear one is a claim about cost and inspectability, not accuracy: it
+matches a decoder with three orders of magnitude more parameters.
 
 Third-party tools may have training overlap with these reference sites, and exposure of the
 language model during pretraining cannot be excluded.
