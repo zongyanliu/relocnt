@@ -1,6 +1,0 @@
-protein	length	nominal_coverage	threshold	n_candidates	top_position	top_posterior	candidates
-Carrie_Arab_cTP|AT1G03630	402	80	0.179473	6	67	0.995783	64,65,66,67,68,69
-Carrie_Arab_mTP|AT1G02410	287	80	0.179473	5	80	0.996813	78,79,80,81,82
-Huang_Arab_mTP|AT1G07830	144	80	0.179473	6	19	0.987979	17,18,19,20,30,31
-Huang_Rice_mTP|OS01G14830	320	80	0.179473	5	29	0.986754	27,28,29,30,31
-Rowland_cTP|AT1G02560.1	298	80	0.179473	5	63	0.982433	61,62,63,64,65

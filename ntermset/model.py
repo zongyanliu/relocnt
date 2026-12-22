@@ -1,56 +1,75 @@
-"""Position scoring head. One sigmoid per residue, no class head and no CRF."""
+"""Position scoring head: a single linear convolution over ESM-C residue features.
+
+The released head is `nn.Conv1d(1152, 1, 15, padding=7, bias=False)` with no bias and no
+nonlinearity, so the only trainable parameters are the 17,280 weights of one 15-residue
+window. Scores are turned into a distribution over candidate positions with a softmax
+across positions, not a per-residue sigmoid.
+
+Coordinates. The array index is zero-based and position index ``j`` denotes mature first
+residue ``j + 1`` in one-based sequence coordinates. Index 0 is never a candidate, so the
+head can only propose mature starts in [2, WINDOW]. This differs from the per-residue
+cleavage head released earlier, which scored the last residue of the transit peptide and
+therefore mapped ``j`` to ``j + 2``; the two conventions are one residue apart and must not
+be mixed.
+"""
 import numpy as np
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
 
-WINDOW = 260
+WINDOW = 200
 D_IN = 1152
+KERNEL = 15
 
 
-class CleaveHead(nn.Module):
-    def __init__(self, d_in=D_IN, d=128, kernel=9, dropout=0.1):
-        super().__init__()
-        self.proj = nn.Linear(d_in, d)
-        self.conv = nn.Conv1d(d, d, kernel_size=kernel, padding=kernel // 2)
-        self.norm = nn.LayerNorm(d)
-        self.drop = nn.Dropout(dropout)
-        self.cleave = nn.Linear(d, 1)
-
-    def forward(self, x):
-        h = self.proj(x)
-        h = h + self.conv(h.transpose(1, 2)).transpose(1, 2)
-        h = self.drop(F.gelu(self.norm(h)))
-        return self.cleave(h).squeeze(-1)
+def load_readout(directory):
+    """Return the released seed weights as a (seeds, 1, D_IN, KERNEL) float32 array."""
+    path = directory / "head15.npz"
+    if not path.is_file():
+        raise FileNotFoundError(f"no head15.npz in {directory}")
+    w = np.load(path)["weights"]
+    if w.ndim != 4 or w.shape[1:] != (1, D_IN, KERNEL):
+        raise ValueError(f"expected (seeds, 1, {D_IN}, {KERNEL}) weights, got {w.shape}")
+    return np.ascontiguousarray(w, dtype="float32")
 
 
-def load_heads(directory, device="cpu"):
-    paths = sorted(directory.glob("head_seed*.pt"))
-    if not paths:
-        raise FileNotFoundError(f"no head_seed*.pt in {directory}")
-    nets = []
-    for p in paths:
-        net = CleaveHead().to(device)
-        net.load_state_dict(torch.load(p, map_location=device))
-        net.eval()
-        nets.append(net)
-    return nets
+def position_probabilities(weights, embeddings):
+    """Mean softmax over candidate positions for a batch of proteins.
 
-
-def posterior(nets, emb):
-    """Mean per-residue sigmoid over the released seeds.
-
-    emb is a residue-by-feature array starting at residue one, with no special tokens.
-    Returns one probability per residue, truncated to WINDOW.
+    embeddings is a sequence of residue-by-feature arrays starting at residue one, with the
+    language model's special tokens already removed. Each is zero-padded to WINDOW so that
+    the convolution sees the same padding it saw in training. Returns an (n, WINDOW) array
+    whose column j scores mature first residue j + 1; invalid positions are exactly zero.
     """
-    n = min(len(emb), WINDOW)
-    if emb.ndim != 2 or emb.shape[1] != D_IN:
-        raise ValueError(f"expected an n-by-{D_IN} array, got {emb.shape}")
-    x = torch.from_numpy(np.ascontiguousarray(emb[:n], dtype="float32"))[None]
+    n = len(embeddings)
+    if n == 0:
+        return np.zeros((0, WINDOW), dtype="float32")
+    xx = np.zeros((n, WINDOW, D_IN), dtype="float16")
+    lengths = []
+    for k, a in enumerate(embeddings):
+        a = np.asarray(a)[:WINDOW]
+        if a.ndim != 2 or a.shape[1] != D_IN:
+            raise ValueError(f"expected an n-by-{D_IN} array, got {a.shape}")
+        lengths.append(len(a))
+        xx[k, :len(a)] = a
+    x = torch.from_numpy(xx).float().transpose(1, 2)
+    valid = torch.arange(WINDOW)[None, :] < torch.tensor(lengths)[:, None]
+    valid[:, 0] = False
+    if not valid.any(dim=1).all():
+        short = [i for i, v in enumerate(valid.any(dim=1).tolist()) if not v]
+        raise ValueError(f"{len(short)} sequence(s) too short to hold a candidate position")
     out = []
     with torch.no_grad():
-        for net in nets:
-            dev = next(net.parameters()).device
-            lg = net(x.to(dev))[0, :n].cpu().numpy()
-            out.append(1.0 / (1.0 + np.exp(-np.clip(lg, -60, 60))))
+        for w in weights:
+            s = F.conv1d(x, torch.from_numpy(w), padding=KERNEL // 2).squeeze(1)
+            out.append(s.masked_fill(~valid, -torch.inf).softmax(1).numpy())
     return np.mean(out, axis=0)
+
+
+def rank_positions(probs, top):
+    """Return the highest-scoring mature start positions, best first, as one-based positions.
+
+    Ties are broken towards the N-terminus, which matches the most upstream convention used
+    for the primary reference in the evaluation.
+    """
+    order = np.lexsort((np.arange(len(probs)), -probs))[:top]
+    return [int(j) + 1 for j in order], [float(probs[j]) for j in order]

@@ -1,54 +1,68 @@
-"""Reproduce the shipped example output and report coverage against the observed starts.
+"""Reproduce the shipped example output from the released weights, on CPU.
 
-Runs on CPU from the bundled embeddings, so it needs neither a GPU nor the language model.
-A reviewer can therefore confirm the released heads and thresholds without the research
-environment. Coverage on five proteins is not an estimate of the method's coverage; the
-leave-one-benchmark-out figures in the paper are.
+Runs from the bundled embeddings, so it needs neither a GPU nor the language model: a
+reviewer can confirm that the released head reproduces the published example without the
+research environment.
+
+The five example proteins come from the X1b evaluation set, which was held out of this
+head's training and validation split. They include predictions that miss the observed
+start, which is deliberate: five proteins cannot estimate accuracy, and an example made
+only of successes would misrepresent the tool. The accuracy figures are in the paper.
 """
-import json
 import sys
-from pathlib import Path
 
 import numpy as np
 
-from .model import WINDOW, load_heads, posterior
+from .model import WINDOW, load_readout, position_probabilities, rank_positions
 from .paths import find_data
-from .predict import LEVELS, read_fasta
+
+TOP = 5
+
 
 def main(argv=None):
     rel, ex = find_data("release"), find_data("example")
-    meta = json.loads((rel / "thresholds.json").read_text())
-    nets = load_heads(rel, "cpu")
+    weights = load_readout(rel)
+
     import h5py
     h5 = h5py.File(ex / "plant_example_embeddings.h5", "r")
 
-    obs = {}
+    observed, order_in = {}, []
     for line in (ex / "plant_example.fasta").read_text().splitlines():
         if line.startswith(">"):
             parts = line[1:].split()
-            obs[parts[0]] = int(parts[1].split("=")[1])
+            observed[parts[0]] = int(parts[1].split("=")[1])
+            order_in.append(parts[0])
 
-    bad = 0
-    for level in sorted(LEVELS):
-        q = meta[LEVELS[level]]
-        want = (ex / f"expected_sets_{level}.tsv").read_text().splitlines()[1:]
-        covered = 0
-        for row in want:
-            f = row.split("\t")
-            name = f[0]
-            p = posterior(nets, np.asarray(h5[name][:WINDOW], dtype=np.float32))
-            got = np.flatnonzero((1.0 - p) <= q) + 1
-            top = int(np.argmax(p)) + 1
-            if ",".join(map(str, got)) != f[7] or str(top) != f[5]:
-                print(f"MISMATCH {level}% {name}\n  expected {f[7]}\n  got      "
-                      f"{','.join(map(str, got))}")
-                bad += 1
-            covered += int(obs[name] in set(got.tolist()))
-        print(f"nominal {level}%: {len(want)} proteins reproduced, "
-              f"observed start inside the set for {covered} of {len(want)}")
+    want = {}
+    lines = (ex / "expected_predictions.tsv").read_text().splitlines()
+    for row in lines[1:]:
+        f = row.split("\t")
+        want[f[0]] = f
 
+    names = [n for n in order_in if n in want]
+    probs = position_probabilities(weights, [np.asarray(h5[n][:WINDOW]) for n in names])
+
+    bad, covered = 0, 0
+    for name, p in zip(names, probs):
+        f = want[name]
+        got, _ = rank_positions(p, TOP)
+        mature_len = int(f[6])
+        if str(got[0]) != f[2] or ",".join(map(str, got[1:])) != f[4]:
+            print(f"MISMATCH {name}\n  expected {f[2]} then {f[4]}\n"
+                  f"  got      {got[0]} then {','.join(map(str, got[1:]))}")
+            bad += 1
+        elif len(f[7]) != mature_len:
+            print(f"MISMATCH {name}: mature_length {mature_len} but sequence is {len(f[7])}")
+            bad += 1
+        inside = observed[name] in got
+        covered += inside
+        mark = "in top-5" if inside else "missed"
+        print(f"  {name}: observed {observed[name]}, predicted {got[0]} ({mark})")
+
+    print(f"{len(names)} example protein(s) reproduced; the observed start is inside the "
+          f"top-{TOP} for {covered} of them")
     if bad:
-        sys.exit(f"{bad} mismatch(es); the release does not reproduce")
+        sys.exit(f"{bad} mismatch(es); the release does not reproduce the shipped example")
     print("release reproduces the shipped example exactly")
 
 

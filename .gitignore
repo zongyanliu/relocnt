@@ -12,8 +12,8 @@ __pycache__/
 tmp-*/
 
 # shipped release artefacts and the offline example
-!release/*.pt
-!release/thresholds.json
+!release/head15.npz
+!release/model.json
 !example/plant_example_embeddings.h5
 !example/plant_example.fasta
 dist/

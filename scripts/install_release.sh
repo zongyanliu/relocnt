@@ -3,7 +3,7 @@
 # Run inside an activated virtual environment.
 set -euo pipefail
 
-VERSION="${NTERMSET_VERSION:-0.1.0}"
+VERSION="${NTERMSET_VERSION:-0.2.0}"
 REPO="${NTERMSET_REPO:-zongyanliu/ntermset}"
 WHEEL="ntermset-${VERSION}-py3-none-any.whl"
 URL="https://github.com/${REPO}/releases/download/v${VERSION}/${WHEEL}"

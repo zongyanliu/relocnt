@@ -1,0 +1,20 @@
+{
+  "head": "single linear convolution, Conv1d(1152, 1, 15, padding=7, bias=False)",
+  "trainable_parameters_per_seed": 17280,
+  "encoder": "ESM-C 600M, frozen, special tokens removed, first 1022 residues",
+  "window": 200,
+  "candidate_positions": "2 to 200 inclusive, one-based mature first residue",
+  "coordinate_convention": "array index j denotes mature first residue j + 1",
+  "aggregation": "mean of the per-position softmax over the three seeds",
+  "seeds": [
+    20261208,
+    20261209,
+    20261210
+  ],
+  "epochs": 40,
+  "early_stopping": "validation cross-entropy, patience 3",
+  "optimizer": "AdamW, lr 0.001, weight decay 0.01, batch 64",
+  "training_split": "R2 pool, family-disjoint train and validation, position-labelled rows only",
+  "held_out": "X1b evaluation sequences, which supply the bundled example",
+  "scope": "plant organellar proteins of known compartment; not a localization predictor; scores rank positions and are not calibrated probabilities"
+}

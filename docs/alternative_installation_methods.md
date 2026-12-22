@@ -75,14 +75,14 @@ ntermset-selfcheck
 ```bash
 git clone https://github.com/zongyanliu/ntermset.git
 cd ntermset
-docker build -t ntermset:0.1.0 .
+docker build -t ntermset:0.2.0 .
 
 # Score a FASTA from the current directory
-docker run --rm -v "$PWD:/work" ntermset:0.1.0 \
-  proteins.fasta --out sets.tsv --level 80
+docker run --rm -v "$PWD:/work" ntermset:0.2.0 \
+  precursors.fasta --out positions.tsv --mature-fasta mature.fasta
 
 # Reproduce the shipped example
-docker run --rm --entrypoint ntermset-selfcheck ntermset:0.1.0
+docker run --rm --entrypoint ntermset-selfcheck ntermset:0.2.0
 ```
 
 The build runs `ntermset-selfcheck` as its last step, so an image that builds is an image
@@ -98,8 +98,8 @@ For clusters that do not run Docker:
 ```bash
 git clone https://github.com/zongyanliu/ntermset.git
 cd ntermset
-docker build -t ntermset:0.1.0 .
-docker save ntermset:0.1.0 -o ntermset.tar
+docker build -t ntermset:0.2.0 .
+docker save ntermset:0.2.0 -o ntermset.tar
 singularity build ntermset.sif docker-archive://ntermset.tar
 
 singularity run --bind "$PWD:/work" ntermset.sif proteins.fasta --out sets.tsv
@@ -122,7 +122,7 @@ needs no array or GPU allocation:
 #SBATCH --time=00:20:00
 
 source /path/to/ntermset/.venv/bin/activate
-ntermset proteins.fasta --out sets.tsv --level 80 --embeddings embeddings.h5
+ntermset precursors.fasta --out positions.tsv --mature-fasta mature.fasta --embeddings embeddings.h5
 ```
 
 Embedding a large proteome is the part worth sending to a GPU node. Do that once, keep
@@ -138,7 +138,7 @@ ntermset-selfcheck
 ```
 
 It rescores the five bundled proteins from their bundled embeddings on CPU, compares the
-candidate sets against the expected output, and reports how many have their observed start
+predictions against the expected output, and reports how many have their observed start
 inside the set. The shipped release gives three of five at nominal 80 per cent and four of
 five at nominal 90 per cent, and prints `release reproduces the shipped example exactly`.
 A mismatch exits non-zero.

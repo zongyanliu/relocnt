@@ -1,22 +1,24 @@
-# ntermset
+# reLocNT
 
-Calibrated candidate sets for the mature N-termini of plant organellar proteins.
+Recovery of mature N-termini for plant organellar proteins.
 
-Given a plant plastid- or mitochondrion-targeted protein, `ntermset` returns a set of
-candidate mature N-terminal positions rather than a single position, with a coverage
-level fixed before release. At a nominal 80 per cent the set holds about five positions.
+Given a plant plastid- or mitochondrion-targeted precursor, `reLocNT` reports where the
+transit peptide ends: the predicted mature first residue, a short ranked list of
+alternatives, and **the mature sequence itself**, so the output can be pasted into a
+construct without counting residues by hand.
 
-A set is the right output because the truth is a set. Where two experimental references
-exist for the same protein they differ by more than four residues in 125 of 498 proteins,
-so no single predicted position can agree with both; and 97 of 340 plastid and 288 of 525
-mitochondrial proteins carry more than one supported start.
+The head is a single linear convolution over frozen ESM-C 600M features — 17,280 weights,
+no bias, no nonlinearity. On plant proteins with every homologue of the training pool
+removed it recovers the exact mature start more often than purpose-built predictors; see
+*Measured behaviour*.
 
 ## Scope
 
-The released thresholds were calibrated on six plant organellar benchmarks. **The tool is
-for plant proteins.** Applied to metazoan proteins the same construction over-covers with
-sets one to two orders of magnitude wider, and for fungi it could not be calibrated at
-all, because group-conditional calibration needs at least two benchmarks in a kingdom.
+**The tool is for plant proteins whose compartment is already known.** It is not a
+localization predictor: give it a cytosolic protein and it will still return a position.
+Candidate positions run from 2 to 200, so a precursor whose mature start lies beyond
+residue 200 cannot be predicted correctly by construction. The reported score ranks
+positions and is **not** a calibrated probability that the position is right.
 
 ## Install
 
@@ -49,12 +51,15 @@ release without it.
 ## Using the tool
 
 ```bash
-ntermset proteins.fasta --out sets.tsv --level 80
+ntermset precursors.fasta --out positions.tsv --mature-fasta mature.fasta
 ```
 
-`--level` takes 80 or 90. With `--embeddings` the language model is skipped and per-residue
-ESM-C 600M embeddings are read from an HDF5 file keyed by record name. The module form
-`python -m ntermset.predict` works the same way.
+`positions.tsv` carries one row per protein: `mature_start`, its `score`, the next-best
+`alternatives` with their scores, and `mature_sequence`. `--mature-fasta` writes the same
+mature sequences as FASTA. `--top` sets how many positions to report, five by default.
+With `--embeddings` the language model is skipped and per-residue ESM-C 600M embeddings are
+read from an HDF5 file keyed by record name. The module form `python -m ntermset.predict`
+works the same way.
 
 To confirm the release reproduces, on CPU, with no model download:
 
@@ -62,44 +67,50 @@ To confirm the release reproduces, on CPU, with no model download:
 ntermset-selfcheck
 ```
 
-It rescores five bundled proteins from their bundled embeddings, checks the candidate sets
-against `example/expected_sets_80.tsv` and `example/expected_sets_90.tsv`, and reports how
-many have their observed start inside the set. Three of five at nominal 80 per cent and
-four of five at nominal 90 per cent is what the shipped release produces; five proteins
-say nothing about the method's coverage, for which see the figures below.
+It rescores five bundled proteins from their bundled embeddings and checks them against
+`example/expected_predictions.tsv`. The examples are X1b evaluation sequences, held out of
+this head's training and validation split. Three of the five have their observed start
+inside the top five; one is a single residue off and one fails outright. That spread is
+deliberate — an example made only of successes would misrepresent the tool, and five
+proteins say nothing about accuracy, for which see below.
 
-## How the sets are built
+## How it works
 
-A frozen ESM-C 600M encoder gives per-residue features, a small convolutional head gives
-one sigmoid per residue, and the three released seeds are averaged. A position enters the
-set when one minus that posterior falls at or below a threshold. The threshold is an
-empirical split-conformal quantile of the same score on the calibration benchmarks, with
-the finite-sample correction, so the guarantee is marginal over proteins from that
-population and not conditional on any one protein.
+A frozen ESM-C 600M encoder gives per-residue features. One linear convolution of width 15
+scores every candidate position, a softmax across positions turns the scores into a ranking,
+and the three released seeds are averaged. There is no bias term, no nonlinearity and no
+task-specific architecture.
 
-Training used the project's weak and strong label pool with every protein homologous to
-any calibration benchmark removed, 4,141 of 4,548. Benchmark proteins were never trained
-on. `release/thresholds.json` records the thresholds, the calibration benchmarks, the
-training counts and the hyperparameters.
+Coordinates matter here and are easy to get wrong: the array index `j` denotes mature first
+residue `j + 1`. The per-residue cleavage head released earlier scored the *last residue of
+the transit peptide* instead, mapping `j` to `j + 2`. The two conventions are one residue
+apart; the published benchmarks mix them, and a blanket conversion corrupts about a third of
+the rows. `release/model.json` records the convention, the training split, the seeds and the
+hyperparameters.
 
 ## Measured behaviour
 
-Leave-one-benchmark-out over the plant benchmarks, calibrating on the others and scoring
-the held-out one, families disjoint between calibration and test:
+On 211 plant organellar proteins from the X1b panel, after excluding every sequence
+homologous to this head's training pool. A tool that reports no position for a protein is
+charged a miss; the `reported` column says how often each one answered at all.
 
-| nominal | proteins | coverage | median set |
+| predictor | exact | within ±2 | reported |
 | --- | --- | --- | --- |
-| 80% | 642 | 0.8006 | 5 |
-| 90% | 642 | 0.9003 | 17 |
+| **this release, linear readout** | **105** | **166** | 211 |
+| convolutional recurrent decoder, same features | 107 | 168 | 211 |
+| DeepMaT, native output | 75 | 140 | 173 |
+| TargetP 2.0 | 67 | 108 | 155 |
+| per-residue cleavage head released earlier | 75 | 157 | 211 |
 
-Taking the worst of the three seeds in every fold still gives 0.7937 at nominal 80 per
-cent with a median set of five. Across the 665 calibration proteins 13, or 2.0 per cent,
-receive an empty set at nominal 80 per cent; an empty set is a legitimate conformal
-output and is reported as `n_candidates` 0 rather than silently filled.
+Read the ±2 column with care. Restricted to the proteins each tool actually answers,
+DeepMaT reaches 140 of 173, or 80.9 per cent, against this release's 166 of 211, or 78.7 per
+cent — within ±2 the apparent margin is coverage, not accuracy. The exact-match column is
+where the release is genuinely ahead, 49.8 per cent against 43.4 and 43.2 per cent, and exact
+matches are what a construct needs. The same-feature deep decoder is a wash, which is the
+point of shipping the linear one.
 
-The deployed head trains on the union-removed pool, so it is no sharper than any
-leave-one-out fold, its threshold no smaller, and its realised coverage at or above these
-figures.
+Third-party tools may have training overlap with these reference sites, and exposure of the
+language model during pretraining cannot be excluded.
 
 ## What runs without the research environment
 
@@ -142,12 +153,12 @@ Two environment variables replace paths that were previously hard-coded:
 
 | path | contents |
 | --- | --- |
-| `ntermset/` | the tool: model, prediction CLI and offline self-check |
+| `ntermset/` | the tool: linear readout, prediction CLI and offline self-check |
 | `pyproject.toml`, `environment.yml`, `Dockerfile` | the install routes |
 | `scripts/install_release.sh` | wheel installer used by the recommended route |
 | `docs/alternative_installation_methods.md` | pip, conda, Docker, Apptainer, batch systems |
-| `release/` | the three released heads and the frozen thresholds |
-| `example/` | five plant proteins, their embeddings and the expected output |
+| `release/` | the released linear readout and its provenance |
+| `example/` | five held-out plant proteins, their embeddings and the expected output |
 | `benchmark/` | de-identified position tables and the standard-library scorer |
 | `pipeline/` | the scripts that produced the tables |
 | `docs/REPORT.md` | the full internal report, including analyses not in the manuscript |

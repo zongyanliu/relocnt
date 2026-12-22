@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ntermset"
-version = "0.1.0"
-description = "Calibrated candidate sets for the mature N-termini of plant organellar proteins"
+version = "0.2.0"
+description = "Recovery of mature N-termini for plant organellar proteins"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
