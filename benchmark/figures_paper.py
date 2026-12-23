@@ -385,66 +385,64 @@ def figure4_arginine_CUT():
 
 # ======================= figure 4 in the manuscript (was 5)
 def figure5():
-    """Same frozen features, same split, same three seeds, only the prediction layer
-    differs. The deep decoder is shown at both training budgets that were run, because
-    the spread between them is larger than its distance from the linear readout."""
+    """Manuscript figure 4. Two things at once: capacity buys nothing, the representation
+    buys everything. Everything here shares the pool, the family-disjoint split, the three
+    seeds and the early-stopping rule; only the input and the prediction layer differ."""
     n = 166
-    pts = [('single position\nwidth 1', 1152, 84, 125),
-           ('this release\nwidth 15', 17280, 85, 127)]
-    deep_x = 1.1e7
-    deep_ex, deep_nr = (82, 87), (128, 129)
-    fig, ax = plt.subplots(figsize=(ONE, 2.15))
+    oh = [('one-hot\nwidth 15', 315, 16, 41), ('+ position\nprior', 515, 17, 37)]
+    es = [('width 1', 1152, 84, 125), ('width 15', 17280, 85, 127)]
+    deep_x, deep_ex, deep_nr = 1.1e7, (82, 87), (128, 129)
+    fig, ax = plt.subplots(figsize=(ONE, 2.35))
 
-    x = [p[1] for p in pts] + [deep_x]
-    ax.plot(x, [p[3] / n for p in pts] + [np.mean(deep_nr) / n], '-',
-            color=GREY, lw=1.3, zorder=2)
-    ax.plot([p[1] for p in pts], [p[3] / n for p in pts], 's', ms=4.0, color=GREY,
-            mec='white', mew=.7, zorder=3, label='within ±2')
-    ax.plot(x, [p[2] / n for p in pts] + [np.mean(deep_ex) / n], '-',
-            color=BLUE, lw=1.4, zorder=4)
-    ax.plot([p[1] for p in pts], [p[2] / n for p in pts], 'o', ms=4.4, color=BLUE,
-            mec='white', mew=.7, zorder=5, label='exact')
-
-    # the deep decoder at both budgets
-    ax.plot([deep_x, deep_x], [deep_ex[0] / n, deep_ex[1] / n], '-', color=BLUE,
-            lw=1.1, zorder=5, solid_capstyle='butt')
+    for grp, col, ecol in [(oh, GREY, MUTED), (es, BLUE, BLUE)]:
+        ax.plot([p[1] for p in grp], [p[3] / n for p in grp], '-', color=GREY, lw=1.2,
+                alpha=.55, zorder=2)
+        ax.plot([p[1] for p in grp], [p[2] / n for p in grp], '-', color=ecol, lw=1.4, zorder=4)
+        ax.plot([p[1] for p in grp], [p[3] / n for p in grp], 's', ms=3.6, color=GREY,
+                mec='white', mew=.6, zorder=3)
+        ax.plot([p[1] for p in grp], [p[2] / n for p in grp], 'o', ms=4.2, color=ecol,
+                mec='white', mew=.6, zorder=5)
+    ax.plot([es[-1][1], deep_x], [es[-1][2] / n, np.mean(deep_ex) / n], '-', color=BLUE,
+            lw=1.4, zorder=4)
+    ax.plot([es[-1][1], deep_x], [es[-1][3] / n, np.mean(deep_nr) / n], '-', color=GREY,
+            lw=1.2, alpha=.55, zorder=2)
+    ax.plot([deep_x, deep_x], [deep_ex[0] / n, deep_ex[1] / n], '-', color=BLUE, lw=1.1,
+            zorder=5, solid_capstyle='butt')
     ax.plot([deep_x] * 2, [e / n for e in deep_ex], 'o', ms=4.0, color='white',
             mec=BLUE, mew=1.1, zorder=6)
-    ax.plot([deep_x] * 2, [r / n for r in deep_nr], 's', ms=3.6, color='white',
+    ax.plot([deep_x] * 2, [r / n for r in deep_nr], 's', ms=3.4, color='white',
             mec=GREY, mew=1.0, zorder=6)
-    ax.text(deep_x * 1.9, deep_ex[1] / n, '87', fontsize=6.2, color=BLUE,
-            va='center', ha='left')
-    ax.text(deep_x * 1.9, deep_ex[0] / n, '82', fontsize=6.2, color=BLUE,
-            va='center', ha='left')
-    ax.annotate('two training\nbudgets', xy=(deep_x, deep_ex[1] / n),
-                xytext=(1.1e6, .635), fontsize=5.7, color=BLUE, ha='center', va='bottom',
-                linespacing=1.3,
-                arrowprops=dict(arrowstyle='-', lw=.6, color=BLUE, shrinkB=4))
 
-    for name, xx, e, r in pts:
-        lab = f'{e}\nthis release' if xx == 17280 else str(e)
-        ax.text(xx, e / n - .020, lab, ha='center', va='top', fontsize=6.2,
-                color=BLUE, linespacing=1.3,
-                fontweight='bold' if xx == 17280 else 'normal')
-        ax.text(xx, r / n + .018, str(r), ha='center', va='bottom', fontsize=6.2,
-                color=MUTED)
+    for lab, xx, e, r in es:
+        ax.text(xx, e / n - .022, str(e), ha='center', va='top', fontsize=6.2,
+                color=BLUE, fontweight='bold' if xx == 17280 else 'normal')
+    ax.text(deep_x * 1.7, deep_ex[1] / n + .012, '87', fontsize=6.2, color=BLUE,
+            va='bottom', ha='center')
+    ax.text(deep_x * 1.7, deep_ex[0] / n - .012, '82', fontsize=6.2, color=BLUE,
+            va='top', ha='center')
+    ax.text(1.75e2, .045, 'one-hot amino acids\n16 and 17 of 166', fontsize=5.9,
+            color=MUTED, ha='left', va='top', linespacing=1.3)
+
+    ax.annotate('', xy=(700, .098), xytext=(700, .495),
+                arrowprops=dict(arrowstyle='<->', lw=.8, color=ORANGE, shrinkA=0, shrinkB=0))
+    ax.text(820, .30, 'frozen ESM-C\n+41.6 points\n[34.2, 49.1]', fontsize=5.9,
+            color=ORANGE, va='center', ha='left', linespacing=1.35)
+    ax.text(5e4, .99, 'four orders of magnitude of capacity\nchange nothing measurable',
+            fontsize=5.9, va='top', ha='center', color=INK, linespacing=1.35)
 
     ax.set_xscale('log')
-    ax.set_xlim(3e2, 1.2e8)
-    ax.set_ylim(.42, .90)
+    ax.set_xlim(1.5e2, 1.2e8)
+    ax.set_ylim(-.07, 1.02)
     ax.set_xlabel('trainable parameters, log scale', labelpad=3)
     ax.set_ylabel('hit rate, 166-protein panel', fontsize=6.5)
-    ax.set_yticks([.5, .6, .7, .8], ['0.5', '0.6', '0.7', '0.8'])
-    ax.set_xticks([p[1] for p in pts] + [deep_x],
-                  ['width 1\n1,152', 'width 15\n17,280',
-                   'conv.–recurrent\n~1.1 × 10$^7$'])
-
+    ax.set_yticks([.1, .3, .5, .7], ['0.1', '0.3', '0.5', '0.7'])
+    ax.set_xticks([315, 1152, 17280, int(deep_x)],
+                  ['315', '1,152', '17,280', '10$^7$'])
     ax.tick_params(axis='x', which='minor', length=0)
-    ax.tick_params(axis='x', labelsize=5.7)
-    ax.legend(loc='center left', bbox_to_anchor=(.02, .42), handlelength=1.2,
-              borderaxespad=.2, labelspacing=.3)
-    ax.text(3.4e2, .885, 'four orders of magnitude of capacity,\nno resolvable difference',
-            fontsize=5.9, va='top', color=INK, linespacing=1.35)
+    ax.tick_params(axis='x', labelsize=6)
+    ax.plot([], [], 'o', ms=4.2, color=BLUE, label='exact')
+    ax.plot([], [], 's', ms=3.6, color=GREY, label='within ±2')
+    ax.legend(loc='lower right', handlelength=1.0, borderaxespad=.3, labelspacing=.25)
     save(fig, 'figure4')
 
 

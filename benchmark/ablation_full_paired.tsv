@@ -1,0 +1,6 @@
+vs	hits_a	hits_b	win	loss	delta	lo	hi	excludes_zero
+one-hot, width 15	85	16	70	1	41.57	34.15	49.09	True
+one-hot + position prior	85	17	70	2	40.96	33.33	48.77	True
+ESM-C, width 1	85	84	17	16	0.6	-6.1	7.32	False
+ESM-C, deep decoder	85	87	5	7	-1.2	-5.39	2.99	False
+ESM-C, deep, gentler budget	85	82	7	4	1.81	-1.89	5.85	False

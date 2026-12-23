@@ -44,7 +44,23 @@ def embed(seqs, device):
     """ESM-C 600M per-residue embeddings, special tokens removed, as stored at build time."""
     from esm.models.esmc import ESMC
     from esm.sdk.api import ESMProtein, LogitsConfig
-    mod = ESMC.from_pretrained("esmc_600m").to(device).eval()
+    try:
+        mod = ESMC.from_pretrained("esmc_600m").to(device).eval()
+    except Exception:
+        # Some esm releases resolve the cache through a transformers-style loader that
+        # cannot read the SDK's own layout. Build the architecture and load the weight
+        # file directly; this is the path the published benchmark used.
+        import torch
+        from esm.pretrained import (init_empty_weights, data_root,
+                                    get_esmc_model_tokenizers)
+        ckpt = data_root("esmc-600") / "data/weights/esmc_600m_2024_12_v0.pth"
+        if not ckpt.exists():
+            raise
+        with init_empty_weights():
+            mod = ESMC(1152, 18, 36, get_esmc_model_tokenizers(), use_flash_attn=False)
+        mod.load_state_dict(torch.load(ckpt, weights_only=True, mmap=True,
+                                       map_location="cpu"), strict=True, assign=True)
+        mod = mod.eval().to(device, dtype=torch.float32)
     cfg = LogitsConfig(sequence=True, return_embeddings=True)
     out = {}
     for name, s in seqs:

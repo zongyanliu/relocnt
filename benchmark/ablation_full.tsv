@@ -1,0 +1,7 @@
+layer	features	params	exact	within2
+one-hot, width 15	one-hot	315	16	41
+one-hot + position prior	one-hot	515	17	37
+ESM-C, width 1	ESM-C	1152	84	125
+ESM-C, width 15 (release)	ESM-C	17280	85	127
+ESM-C, deep decoder	ESM-C	11000000	87	129
+ESM-C, deep, gentler budget	ESM-C	11000000	82	128
