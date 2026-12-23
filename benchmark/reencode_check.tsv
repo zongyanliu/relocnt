@@ -1,3 +1,4 @@
-source	exact	within2	agree_with_archived	n
-archived	85	127	166	166
-re-encoded	85	127	164	166
+run	exact	within2	agrees_with_archived
+archived	85	127	166
+re-encoded, cuda	85	127	164
+re-encoded, cpu	86	127	164
