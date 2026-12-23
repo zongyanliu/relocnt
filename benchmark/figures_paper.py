@@ -194,30 +194,34 @@ def figure2():
             ha='center', va='center', fontsize=5.6, color=MUTED,
             transform=ax.transAxes, linespacing=1.4)
 
-    # b  learned weight profile
+    # b  which offsets the decision is sensitive to
+    # The weight profile was retired: zeroing any single offset costs nothing (82-88
+    # against 85 for the full window), so weight magnitude is not contribution. What
+    # survives is sensitivity - how many calls move when an offset is removed.
     ax = fig.add_subplot(gs[1])
     tag(ax, 'b', dx=-0.30)
-    w = pd.read_table('results/weight_profile.tsv')
-    off = w.offset.to_numpy()
-    lo, hi = w.sd_mean.min(), w.sd_mean.max()
-    ax.fill_between(off, w.sd_min, w.sd_max, color=BLUE, alpha=.16, lw=0)
-    ax.plot(off, w.sd_mean, color=BLUE, lw=1.5, solid_capstyle='round')
-    ax.plot(off, w.sd_mean, 'o', ms=2.8, color=BLUE, mec='white', mew=.5)
-    ax.axvline(0, color=GREY, lw=.6, ls=(0, (2, 2)), zorder=0)
-    ax.annotate('P1\nlast residue of the\ntransit peptide',
-                xy=(-1, hi), xytext=(-6.9, hi * 1.012), fontsize=5.6, color=INK,
-                ha='left', va='bottom', linespacing=1.3,
-                arrowprops=dict(arrowstyle='-', lw=.55, color=INK, shrinkB=2))
-    ax.annotate("P1′\nmature start", xy=(0, w.sd_mean[7]), xytext=(2.4, hi * .995),
-                fontsize=5.6, color=MUTED, ha='left', va='top', linespacing=1.3,
-                arrowprops=dict(arrowstyle='-', lw=.55, color=MUTED, shrinkB=2))
+    sv = pd.read_table('results/offset_sensitivity.tsv')
+    off = sv.offset.to_numpy()
+    moved = sv.moved.to_numpy()
+    lo_e = moved - sv.lo.to_numpy() * 166
+    hi_e = sv.hi.to_numpy() * 166 - moved
+    cols = [BLUE if o == -1 else GREY for o in off]
+    ax.errorbar(off, moved, yerr=[lo_e, hi_e], fmt='none', ecolor=MUTED,
+                elinewidth=.6, capsize=1.3, capthick=.6, zorder=2)
+    for o, m, c in zip(off, moved, cols):
+        ax.plot([o, o], [0, m], color=c, lw=1.0, solid_capstyle='round',
+                alpha=.55, zorder=1)
+        ax.plot(o, m, 'o', ms=3.6 if o == -1 else 2.8, color=c, mec='white',
+                mew=.5, zorder=3)
+    ax.text(-0.72, moved[off == -1][0], 'P1', fontsize=6.2, color=BLUE,
+            ha='left', va='center')
     ax.set_xticks(range(-6, 8, 3))
-    ax.set_xlabel('offset from the predicted site')
-    ax.set_ylabel('weight magnitude', fontsize=6.5)
-    ax.set_xlim(-7.6, 7.6)
-    ax.set_ylim(lo * .90, hi * 1.16)
-    ax.text(-7.4, lo * .915, 'band = range over 3 seeds', fontsize=5.6, va='bottom',
-            color=MUTED)
+    ax.set_xlabel('offset removed from the window')
+    ax.set_ylabel('calls that move, of 166', fontsize=6.5)
+    ax.set_xlim(-7.8, 8.4)
+    ax.set_ylim(0, 45)
+    ax.text(8.3, 44.5, 'no offset is necessary:\n82–88 exact against 85\nfor the full window',
+            fontsize=5.4, color=MUTED, ha='right', va='top', linespacing=1.38)
 
     # c  is the score trustworthy
     # Two lines, not bars: the panel's whole content is that one curve climbs and the
