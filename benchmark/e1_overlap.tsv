@@ -1,0 +1,4 @@
+subject	n_subject	overlapping	exact_identical
+EC7 training fastas (parsed_EC7_v2/fasta/type)	5300	11	0
+SortingSignalsSwissprot.csv (DeepLoc2 set)	1874	9	0
+union of both	7174	13	0
