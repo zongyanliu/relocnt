@@ -6,9 +6,9 @@ FROM python:3.12-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-WORKDIR /opt/ntermset
+WORKDIR /opt/relocnt
 COPY pyproject.toml README.md LICENSE ./
-COPY ntermset ./ntermset
+COPY relocnt ./relocnt
 COPY release ./release
 COPY example ./example
 
@@ -18,7 +18,7 @@ RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 
     && pip install --no-cache-dir .
 
 # Confirm at build time that the release reproduces inside the image.
-RUN ntermset-selfcheck
+RUN relocnt-selfcheck
 
 WORKDIR /work
-ENTRYPOINT ["ntermset"]
+ENTRYPOINT ["relocnt"]

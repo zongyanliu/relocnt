@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 import homology_recheck as H
 
-ISMB = pathlib.Path(os.environ.get('NTERMSET_PREDICTIONS', 'predictions'))
+ISMB = pathlib.Path(os.environ.get('RELOCNT_PREDICTIONS', 'predictions'))
 SRC = {'w1': 'linear1.npz', 'w15': 'linear15.npz', 'deep_match': 'deep_matched.npz'}
 
 

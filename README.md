@@ -28,8 +28,8 @@ Docker, Apptainer and batch systems see
 [docs/alternative_installation_methods.md](docs/alternative_installation_methods.md).
 
 ```bash
-git clone https://github.com/zongyanliu/ntermset.git
-cd ntermset
+git clone https://github.com/zongyanliu/relocnt.git
+cd relocnt
 
 uv venv
 source .venv/bin/activate
@@ -51,20 +51,20 @@ release without it.
 ## Using the tool
 
 ```bash
-ntermset precursors.fasta --out positions.tsv --mature-fasta mature.fasta
+relocnt precursors.fasta --out positions.tsv --mature-fasta mature.fasta
 ```
 
 `positions.tsv` carries one row per protein: `mature_start`, its `score`, the next-best
 `alternatives` with their scores, and `mature_sequence`. `--mature-fasta` writes the same
 mature sequences as FASTA. `--top` sets how many positions to report, five by default.
 With `--embeddings` the language model is skipped and per-residue ESM-C 600M embeddings are
-read from an HDF5 file keyed by record name. The module form `python -m ntermset.predict`
+read from an HDF5 file keyed by record name. The module form `python -m relocnt.predict`
 works the same way.
 
 To confirm the release reproduces, on CPU, with no model download:
 
 ```bash
-ntermset-selfcheck
+relocnt-selfcheck
 ```
 
 It rescores five bundled proteins from their bundled embeddings and checks them against
@@ -172,7 +172,7 @@ Two environment variables replace paths that were previously hard-coded:
 
 | path | contents |
 | --- | --- |
-| `ntermset/` | the tool: linear readout, prediction CLI and offline self-check |
+| `relocnt/` | the tool: linear readout, prediction CLI and offline self-check |
 | `pyproject.toml`, `environment.yml`, `Dockerfile` | the install routes |
 | `scripts/install_release.sh` | wheel installer used by the recommended route |
 | `docs/alternative_installation_methods.md` | pip, conda, Docker, Apptainer, batch systems |

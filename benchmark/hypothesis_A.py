@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 import homology_recheck as H
 
-ISMB = pathlib.Path(os.environ.get('NTERMSET_PREDICTIONS', 'predictions'))
+ISMB = pathlib.Path(os.environ.get('RELOCNT_PREDICTIONS', 'predictions'))
 SEED = 20261221
 
 

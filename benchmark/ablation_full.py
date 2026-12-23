@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 import homology_recheck as H
 
-ISMB = pathlib.Path(os.environ.get('NTERMSET_PREDICTIONS', 'predictions'))
+ISMB = pathlib.Path(os.environ.get('RELOCNT_PREDICTIONS', 'predictions'))
 LADDER = [
     ('one-hot, width 15',        'sequence.npz',     315,      'one-hot'),
     ('one-hot + position prior', 'seqpos.npz',       515,      'one-hot'),

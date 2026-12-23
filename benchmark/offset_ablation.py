@@ -14,8 +14,8 @@ import numpy as np
 import pandas as pd
 import homology_recheck as H
 
-ISMB = pathlib.Path(os.environ.get('NTERMSET_PREDICTIONS', 'predictions'))
-EMB = pathlib.Path(os.environ.get('NTERMSET_EMBEDDINGS', 'x1_emb_esmc.h5'))
+ISMB = pathlib.Path(os.environ.get('RELOCNT_PREDICTIONS', 'predictions'))
+EMB = pathlib.Path(os.environ.get('RELOCNT_EMBEDDINGS', 'x1_emb_esmc.h5'))
 T, W, PAD = 200, 15, 7
 
 

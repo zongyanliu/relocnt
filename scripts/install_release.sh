@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Install ntermset from the wheel attached to the matching GitHub release.
+# Install relocnt from the wheel attached to the matching GitHub release.
 # Run inside an activated virtual environment.
 set -euo pipefail
 
-VERSION="${NTERMSET_VERSION:-0.2.0}"
-REPO="${NTERMSET_REPO:-zongyanliu/ntermset}"
-WHEEL="ntermset-${VERSION}-py3-none-any.whl"
+VERSION="${RELOCNT_VERSION:-0.2.0}"
+REPO="${RELOCNT_REPO:-zongyanliu/relocnt}"
+WHEEL="relocnt-${VERSION}-py3-none-any.whl"
 URL="https://github.com/${REPO}/releases/download/v${VERSION}/${WHEEL}"
 
 if [[ -z "${VIRTUAL_ENV:-}" ]]; then
@@ -31,4 +31,4 @@ pip install "$tmp/${WHEEL}"
 
 echo
 echo "Checking that the release reproduces."
-ntermset-selfcheck
+relocnt-selfcheck

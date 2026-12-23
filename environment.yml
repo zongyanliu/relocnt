@@ -1,4 +1,4 @@
-name: ntermset
+name: relocnt
 channels:
   - conda-forge
 dependencies:

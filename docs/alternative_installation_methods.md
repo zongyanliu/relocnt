@@ -1,6 +1,6 @@
-# Installing ntermset
+# Installing relocnt
 
-`ntermset` is a small convolutional head with frozen thresholds. Scoring runs on CPU in
+`relocnt` is a small convolutional head with frozen thresholds. Scoring runs on CPU in
 well under a second per protein, so none of these methods needs a GPU. A GPU helps only
 when embedding many sequences with the language model.
 
@@ -18,8 +18,8 @@ not need it.
 ## From a pre-built wheel (recommended)
 
 ```bash
-git clone https://github.com/zongyanliu/ntermset.git
-cd ntermset
+git clone https://github.com/zongyanliu/relocnt.git
+cd relocnt
 
 uv venv
 source .venv/bin/activate
@@ -27,31 +27,31 @@ bash scripts/install_release.sh
 ```
 
 The script prefers `dist/` if the wheel is already there, otherwise downloads it from the
-matching GitHub release, then runs `ntermset-selfcheck`.
+matching GitHub release, then runs `relocnt-selfcheck`.
 
 ## From source with uv
 
 ```bash
-git clone https://github.com/zongyanliu/ntermset.git
-cd ntermset
+git clone https://github.com/zongyanliu/relocnt.git
+cd relocnt
 
 uv sync --extra embed      # drop --extra embed if you will supply embeddings
 source .venv/bin/activate
-ntermset-selfcheck
+relocnt-selfcheck
 ```
 
 ## From source with pip and venv
 
 ```bash
-git clone https://github.com/zongyanliu/ntermset.git
-cd ntermset
+git clone https://github.com/zongyanliu/relocnt.git
+cd relocnt
 
 python3 -m venv .venv
 source .venv/bin/activate
 # Install torch from the CPU index on its own, then the package.
 pip install --index-url https://download.pytorch.org/whl/cpu torch
 pip install '.[embed]'
-ntermset-selfcheck
+relocnt-selfcheck
 ```
 
 The two commands must stay separate. Giving the CPU index and PyPI together in one command
@@ -65,27 +65,27 @@ Either build works. The CPU index is a download-size choice, not a requirement.
 
 ```bash
 conda env create -f environment.yml
-conda activate ntermset
+conda activate relocnt
 pip install --no-deps .
-ntermset-selfcheck
+relocnt-selfcheck
 ```
 
 ## Docker
 
 ```bash
-git clone https://github.com/zongyanliu/ntermset.git
-cd ntermset
-docker build -t ntermset:0.2.0 .
+git clone https://github.com/zongyanliu/relocnt.git
+cd relocnt
+docker build -t relocnt:0.2.0 .
 
 # Score a FASTA from the current directory
-docker run --rm -v "$PWD:/work" ntermset:0.2.0 \
+docker run --rm -v "$PWD:/work" relocnt:0.2.0 \
   precursors.fasta --out positions.tsv --mature-fasta mature.fasta
 
 # Reproduce the shipped example
-docker run --rm --entrypoint ntermset-selfcheck ntermset:0.2.0
+docker run --rm --entrypoint relocnt-selfcheck relocnt:0.2.0
 ```
 
-The build runs `ntermset-selfcheck` as its last step, so an image that builds is an image
+The build runs `relocnt-selfcheck` as its last step, so an image that builds is an image
 whose release reproduces.
 
 The image carries CPU PyTorch and not the `embed` extra, so give it embeddings with
@@ -96,14 +96,14 @@ The image carries CPU PyTorch and not the `embed` extra, so give it embeddings w
 For clusters that do not run Docker:
 
 ```bash
-git clone https://github.com/zongyanliu/ntermset.git
-cd ntermset
-docker build -t ntermset:0.2.0 .
-docker save ntermset:0.2.0 -o ntermset.tar
-singularity build ntermset.sif docker-archive://ntermset.tar
+git clone https://github.com/zongyanliu/relocnt.git
+cd relocnt
+docker build -t relocnt:0.2.0 .
+docker save relocnt:0.2.0 -o relocnt.tar
+singularity build relocnt.sif docker-archive://relocnt.tar
 
-singularity run --bind "$PWD:/work" ntermset.sif proteins.fasta --out sets.tsv
-singularity exec ntermset.sif ntermset-selfcheck
+singularity run --bind "$PWD:/work" relocnt.sif proteins.fasta --out sets.tsv
+singularity exec relocnt.sif relocnt-selfcheck
 ```
 
 If the cluster has no Docker either, build the image on a machine that does and copy the
@@ -116,13 +116,13 @@ needs no array or GPU allocation:
 
 ```bash
 #!/bin/bash
-#SBATCH --job-name=ntermset
+#SBATCH --job-name=relocnt
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=8G
 #SBATCH --time=00:20:00
 
-source /path/to/ntermset/.venv/bin/activate
-ntermset precursors.fasta --out positions.tsv --mature-fasta mature.fasta --embeddings embeddings.h5
+source /path/to/relocnt/.venv/bin/activate
+relocnt precursors.fasta --out positions.tsv --mature-fasta mature.fasta --embeddings embeddings.h5
 ```
 
 Embedding a large proteome is the part worth sending to a GPU node. Do that once, keep
@@ -134,7 +134,7 @@ renting a machine for.
 ## Checking an install
 
 ```bash
-ntermset-selfcheck
+relocnt-selfcheck
 ```
 
 It rescores the five bundled proteins from their bundled embeddings on CPU, compares the
