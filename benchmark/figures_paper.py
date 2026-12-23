@@ -248,18 +248,19 @@ NAMES = {'linear': ('reLocNT', 'linear readout'),
          'deep': ('deep decoder', 'same features'),
          'top1': ('earlier per-residue', 'cleavage head'),
          'DeepMaT': ('DeepMaT', ''),
-         'TargetP': ('TargetP 2.0', '')}
+         'TargetP': ('TargetP 2.0', ''),
+         'ChloroP': ('ChloroP 1.1', '')}
 
 
 def figure3():
-    fig = plt.figure(figsize=(TWO, 2.45))
+    fig = plt.figure(figsize=(TWO, 2.75))
     gs = fig.add_gridspec(1, 3, width_ratios=[1.18, 1.42, .78], wspace=.10)
-    c = pd.read_table('results/recheck_counts.tsv').query('subset=="all"')
+    c = pd.read_table('results/counts_with_chlorop.tsv').query('subset=="all"')
 
     # a  main comparison
     ax = fig.add_subplot(gs[0])
     tag(ax, 'a', dx=-0.52, dy=1.04)
-    order = ['linear', 'deep', 'top1', 'DeepMaT', 'TargetP']
+    order = ['linear', 'deep', 'top1', 'DeepMaT', 'TargetP', 'ChloroP']
     ex = c.query('radius==0').set_index('method')
     nr = c.query('radius==2').set_index('method')
     y = np.arange(len(order))[::-1].astype(float)
@@ -350,7 +351,7 @@ def figure3():
 
 
 # ==================================================================== figure 4
-def figure4():
+def figure4_arginine_CUT():
     m = pd.concat([pd.read_table(f'results/motif_{e}.tsv') for e in ('cTP', 'mTP')],
                   ignore_index=True)
     series = [('the arginine at −2 or −3\n→ alanine', (m.motif - m.wt).dropna(), BLUE),
@@ -379,10 +380,10 @@ def figure4():
     ax.text(-1.0, -.62,
             f'n = {len(m)} precursors carrying the motif;\neach substitution paired within protein',
             fontsize=5.7, va='center', color=MUTED, linespacing=1.4)
-    save(fig, 'figure4')
+    save(fig, 'figure4_arginine_CUT')
 
 
-# ==================================================================== figure 5
+# ======================= figure 4 in the manuscript (was 5)
 def figure5():
     """Same frozen features, same split, same three seeds, only the prediction layer
     differs. The deep decoder is shown at both training budgets that were run, because
@@ -444,7 +445,7 @@ def figure5():
               borderaxespad=.2, labelspacing=.3)
     ax.text(3.4e2, .885, 'four orders of magnitude of capacity,\nno resolvable difference',
             fontsize=5.9, va='top', color=INK, linespacing=1.35)
-    save(fig, 'figure5')
+    save(fig, 'figure4')
 
 
 if __name__ == '__main__':
