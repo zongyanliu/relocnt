@@ -1,6 +1,10 @@
 # Paired evaluation of protein N-terminal positions
 
-Local review bundle. The entry point needs Python 3.9 or newer and uses only its standard library. From this directory run the following commands.
+For the current plant panels, see the [evaluation guide](../docs/pipeline_notes.md). Use `python plant.py /path/to/benchmark388.tsv` with the supplementary data. The 166-protein and 388-protein evaluations use different fitted heads.
+
+## Historical reference comparisons
+
+The following scripts cover the separate reference sensitivity study. Run them from this directory with Python 3.9 or newer.
 
 ```bash
 python3 -B score.py --check
@@ -24,12 +28,12 @@ The number of proteins changing status is lost plus gained. The difference in hi
 
 score.py considers refA and refB only. bounds.py uses every site in extra_sites.tsv, even those not selected by either rule. The included checks cover empty calls, exact boundaries, duplicated keys, separation between panels, and exhaustive enumeration of small reference assignments.
 
-No third-party weights or raw sequences are included. This local bundle does not replace a public repository documenting inputs, provenance, fitting, permissions, and all sampling analyses.
+These tables contain anonymized identifiers and positions. The original search results and third-party weights are external inputs.
 
 ## Corrected homology exclusion, 2026-12-22
 
-`common_subset.tsv` and `counts.tsv` describe a 211-protein panel whose homology exclusion was
+The historical comparisons include a 211-protein panel whose homology exclusion was
 drawn against an earlier model's training pool, not this release's. `homology_recheck.py`
 redoes it against all 6,040 sequences the shipped head actually saw, leaving 166 proteins in
 145 sequence clusters; `recheck_counts.tsv`, `recheck_subset.tsv` and `recheck_reliability.tsv`
-are its output and supersede the two older files. The README quotes the corrected numbers.
+contain the corrected results. The older counts remain available for tracing the exclusion change.

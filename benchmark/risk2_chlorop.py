@@ -16,8 +16,7 @@ import numpy as np
 import pandas as pd
 import homology_recheck as H
 
-OUT = os.environ.get('CHLOROP_OUT',
-                     '/tmp/claude-7256/s/199080042550/scratchpad/chlorop166.txt')
+OUT = os.environ.get('CHLOROP_OUT', 'chlorop166.txt')
 
 
 def parse():

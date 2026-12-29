@@ -26,9 +26,12 @@ def load_readout(directory):
     path = directory / "head15.npz"
     if not path.is_file():
         raise FileNotFoundError(f"no head15.npz in {directory}")
-    w = np.load(path)["weights"]
-    if w.ndim != 4 or w.shape[1:] != (1, D_IN, KERNEL):
+    with np.load(path, allow_pickle=False) as data:
+        w = data["weights"]
+    if w.ndim != 4 or not len(w) or w.shape[1:] != (1, D_IN, KERNEL):
         raise ValueError(f"expected (seeds, 1, {D_IN}, {KERNEL}) weights, got {w.shape}")
+    if not np.isfinite(w).all():
+        raise ValueError("Readout weights must be finite")
     return np.ascontiguousarray(w, dtype="float32")
 
 
@@ -51,6 +54,8 @@ def position_probabilities(weights, embeddings):
             raise ValueError(f"expected an n-by-{D_IN} array, got {a.shape}")
         lengths.append(len(a))
         xx[k, :len(a)] = a
+    if not np.isfinite(xx).all():
+        raise ValueError("Non-finite residue features. Check the HDF5 file or encoder precision.")
     x = torch.from_numpy(xx).float().transpose(1, 2)
     valid = torch.arange(WINDOW)[None, :] < torch.tensor(lengths)[:, None]
     valid[:, 0] = False
@@ -71,5 +76,10 @@ def rank_positions(probs, top):
     Ties are broken towards the N-terminus, which matches the most upstream convention used
     for the primary reference in the evaluation.
     """
-    order = np.lexsort((np.arange(len(probs)), -probs))[:top]
+    if not np.isfinite(probs).all():
+        raise ValueError("Non-finite site scores")
+    candidates = np.flatnonzero(probs > 0)
+    if not len(candidates):
+        raise ValueError("No valid sites to rank")
+    order = candidates[np.argsort(-probs[candidates], kind="stable")[:top]]
     return [int(j) + 1 for j in order], [float(probs[j]) for j in order]

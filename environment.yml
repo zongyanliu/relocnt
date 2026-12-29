@@ -3,10 +3,4 @@ channels:
   - conda-forge
 dependencies:
   - python=3.12
-  - numpy>=1.23
-  - h5py>=3.7
-  - pytorch>=2.0
   - pip
-  - pip:
-      # Only needed to embed sequences here rather than supplying an HDF5.
-      - esm>=3.0

@@ -17,7 +17,7 @@ import pandas as pd
 from scipy.stats import beta
 from Bio import SeqIO
 
-H = pathlib.Path(os.environ.get('HOMO2', '/tmp/claude-7256/s/199080042550/scratchpad/homo2'))
+H = pathlib.Path(os.environ.get('HOMO2', 'homology'))
 COLS = 'q s ident qa qb qlen sa sb slen e'.split()
 METHODS = ['linear', 'deep', 'top1', 'DeepMaT', 'TargetP']
 PAIRS = [('linear', 'DeepMaT'), ('linear', 'TargetP'), ('linear', 'deep'), ('linear', 'top1')]

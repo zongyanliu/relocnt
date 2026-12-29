@@ -1,144 +1,131 @@
-# Installing relocnt
+# Installation
 
-`relocnt` is a small convolutional head with frozen thresholds. Scoring runs on CPU in
-well under a second per protein, so none of these methods needs a GPU. A GPU helps only
-when embedding many sequences with the language model.
+Use **64-bit Python 3.12** for FASTA prediction. Start at the root of a checkout or an extracted source archive. The readout uses NumPy, h5py and PyTorch. The optional `embed` extra adds ESM for raw sequences. Choose one installation method.
 
-Two levels of dependency are worth distinguishing:
+| Environment | Recommended method |
+|---|---|
+| CPU, quick demonstration or HDF5 | [uv](#uv) |
+| Existing Python environment, NVIDIA, AMD, Apple or Intel accelerator | [pip](#pip) and [device selection](#choose-a-device) |
+| Conda or Mamba environment | [Conda](#conda) |
+| Local distribution file | [Wheel](#wheel) |
+| Isolated CPU runtime | [Docker](#docker) |
 
-| what you want to do | needs |
-| --- | --- |
-| score from precomputed embeddings, or run the self-check | `numpy`, `h5py`, `torch` |
-| score from a FASTA, embedding the sequences here | the above plus the `embed` extra |
+## uv
 
-The `embed` extra pulls in `esm` and, on first use, downloads the ESM-C 600M weights to
-`~/.cache` (roughly 2.4 GB). Reviewers who only want to confirm the release reproduces do
-not need it.
+The lockfile uses PyTorch's CPU index on Linux and Windows and PyPI on macOS. No activation or separate pip installation is needed. Use `--no-sync` to preserve installed extras between runs.
 
-## From a pre-built wheel (recommended)
-
-```bash
-git clone https://github.com/zongyanliu/relocnt.git
-cd relocnt
-
-uv venv
-source .venv/bin/activate
-bash scripts/install_release.sh
+```sh
+uv sync --locked
+uv run --no-sync relocnt-selfcheck
+uv run --no-sync relocnt --example --out demo.tsv
 ```
 
-The script prefers `dist/` if the wheel is already there, otherwise downloads it from the
-matching GitHub release, then runs `relocnt-selfcheck`.
+For FASTA input, run `uv sync --locked --extra embed`, then `uv run --no-sync relocnt --devices`. The first encoding requires access to [ESM-C 600M](https://huggingface.co/biohub/ESMC-600M) unless the model is already local.
 
-## From source with uv
+## pip
 
-```bash
-git clone https://github.com/zongyanliu/relocnt.git
-cd relocnt
+Create a virtual environment. On Linux or macOS use the following commands.
 
-uv sync --extra embed      # drop --extra embed if you will supply embeddings
+```sh
+python3.12 -m venv .venv
 source .venv/bin/activate
+```
+
+On Windows use PowerShell.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+If activation is disabled, use `.\.venv\Scripts\python.exe -m pip` and `.\.venv\Scripts\python.exe -m relocnt` directly. In either environment, install the desired PyTorch build first.
+
+- Linux or Windows CPU only — `python -m pip install torch --index-url https://download.pytorch.org/whl/cpu`
+- macOS — `python -m pip install torch`
+- GPU — use the [backend-specific instructions below](#choose-a-device).
+
+Install reLocNT from the checkout.
+
+```sh
+python -m pip install ".[embed]"
 relocnt-selfcheck
+relocnt --devices
 ```
 
-## From source with pip and venv
+For HDF5 and the example alone, use `python -m pip install .`. An existing compatible PyTorch build is reused. Keep this environment separate from `uv sync` to preserve your GPU build.
 
-```bash
-git clone https://github.com/zongyanliu/relocnt.git
-cd relocnt
+## Choose a device
 
-python3 -m venv .venv
-source .venv/bin/activate
-# Install torch from the CPU index on its own, then the package.
-pip install --index-url https://download.pytorch.org/whl/cpu torch
-pip install '.[embed]'
-relocnt-selfcheck
+Start with [PyTorch's installation selector](https://pytorch.org/get-started/locally/). Match the operating system, driver and compute platform. Install its recommended PyTorch wheel in the activated environment before running `python -m pip install ".[embed]"`. Device selection applies to the encoder. Cached features and the linear readout use the CPU.
+
+| Hardware | PyTorch build | reLocNT option |
+|---|---|---|
+| NVIDIA on Linux or Windows | CUDA compatible with the driver | `--device cuda` or `--device cuda:1` |
+| [AMD on supported Linux systems](https://docs.pytorch.org/docs/stable/notes/hip.html) | ROCm | `--device rocm:0` or `--device cuda:0` |
+| [Apple silicon on macOS](https://docs.pytorch.org/docs/stable/notes/mps.html) | macOS wheel with MPS | `--device mps` |
+| [Supported Intel GPUs](https://docs.pytorch.org/docs/stable/notes/get_start_xpu.html) | XPU | `--device xpu:0` |
+| CPU | Any supported build | `--device cpu` |
+
+`relocnt --devices` lists devices visible to PyTorch. The default `auto` selects the first visible CUDA/ROCm device, then MPS, XPU or CPU. An explicit unavailable device produces an error. PyTorch exposes ROCm devices through its CUDA interface. Indices start at zero and reflect the devices visible to the process. Each invocation uses one accelerator.
+
+Linux CPU and NVIDIA H100 were exercised with the five FASTA examples. ROCm, MPS and XPU selection is implemented but awaits hardware validation. Operator coverage, supported cards and numerical precision depend on the installed backend. Start with the example FASTA on the selected device. For a backend error, try `--device cpu`.
+
+```sh
+relocnt --devices
+relocnt example/plant_example.fasta --device auto --out encoded.tsv
 ```
 
-The two commands must stay separate. Giving the CPU index and PyPI together in one command
-resolves to the CUDA build, because PyPI offers the same version number without the `+cpu`
-local tag and wins. Installing torch first, from the CPU index alone, keeps the download to
-a few hundred megabytes; the second command then finds the requirement already satisfied.
+## Conda
 
-Either build works. The CPU index is a download-size choice, not a requirement.
+The environment file creates a Python environment with pip. Install PyTorch for your hardware as in [pip](#pip), then install reLocNT. Substitute `mamba` for `conda` if preferred.
 
-## With conda or mamba
-
-```bash
+```sh
 conda env create -f environment.yml
 conda activate relocnt
-pip install --no-deps .
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+python -m pip install ".[embed]"
 relocnt-selfcheck
 ```
+
+This example uses the Linux/Windows CPU index. On macOS use `python -m pip install torch` instead. For a GPU, replace the torch command with the vendor-specific one.
+
+## Wheel
+
+Build from this checkout using `uv build --wheel`, or download the `relocnt-wheel` artifact from a successful [installation workflow](https://github.com/zongyanliu/relocnt/actions/workflows/tests.yml) and extract its wheel into `dist/`. In an activated environment with the appropriate PyTorch build installed, run the following from the folder containing `dist`.
+
+```sh
+python -m pip install dist/relocnt-0.2.0-py3-none-any.whl
+relocnt-selfcheck
+relocnt --example --out demo.tsv
+```
+
+Add the encoder with `python -m pip install "dist/relocnt-0.2.0-py3-none-any.whl[embed]"`. On Linux or macOS the optional helper `bash scripts/install_release.sh` uses a local wheel when supplied as an argument and otherwise installs from the current checkout. It requires an active virtual environment or Conda environment.
 
 ## Docker
 
-```bash
-git clone https://github.com/zongyanliu/relocnt.git
-cd relocnt
-docker build -t relocnt:0.2.0 .
+The default build includes the CPU readout, weights and example. Build from the project root. The example below uses a POSIX shell. In PowerShell use `"${PWD}:/work"` for the volume.
 
-# Score a FASTA from the current directory
-docker run --rm -v "$PWD:/work" relocnt:0.2.0 \
-  precursors.fasta --out positions.tsv --mature-fasta mature.fasta
-
-# Reproduce the shipped example
-docker run --rm --entrypoint relocnt-selfcheck relocnt:0.2.0
+```sh
+docker build -t relocnt:cpu .
+docker run --rm --entrypoint relocnt-selfcheck relocnt:cpu
+docker run --rm -v "$PWD:/work" relocnt:cpu --example --out docker-example.tsv
 ```
 
-The build runs `relocnt-selfcheck` as its last step, so an image that builds is an image
-whose release reproduces.
+For CPU FASTA input, build the encoder variant. The second volume retains the downloaded model for subsequent runs.
 
-The image carries CPU PyTorch and not the `embed` extra, so give it embeddings with
-`--embeddings`, or add `esm` and a CUDA base if you want it to embed sequences itself.
-
-## Singularity or Apptainer
-
-For clusters that do not run Docker:
-
-```bash
-git clone https://github.com/zongyanliu/relocnt.git
-cd relocnt
-docker build -t relocnt:0.2.0 .
-docker save relocnt:0.2.0 -o relocnt.tar
-singularity build relocnt.sif docker-archive://relocnt.tar
-
-singularity run --bind "$PWD:/work" relocnt.sif proteins.fasta --out sets.tsv
-singularity exec relocnt.sif relocnt-selfcheck
+```sh
+docker build --build-arg WITH_ESM=1 -t relocnt:fasta .
+docker run --rm -v "$PWD:/work" -v relocnt-cache:/root/.cache/huggingface relocnt:fasta example/plant_example.fasta --device cpu --out docker-sites.tsv
 ```
 
-If the cluster has no Docker either, build the image on a machine that does and copy the
-`.sif` across, or pull the published image once a release exists.
+Use the native GPU installation for acceleration. The Dockerfile installs CPU wheels.
 
-## On an HPC batch system
+## Troubleshooting
 
-Scoring a few thousand proteins from precomputed embeddings is a single short CPU job and
-needs no array or GPU allocation:
+- **Only cpu is listed.** Check the driver, scheduler allocation and the PyTorch build shown by `relocnt --devices`. A suffix of `+cpu` on Linux or Windows indicates the CPU build.
+- **Missing esm.** Use the same environment for installation and execution. Run `python -m relocnt --devices` to check.
+- **Model access error.** Check your access to the upstream weights, available disk space and connectivity. For offline work, supply [local files](usage.md#cached-features).
+- **Out of memory.** Reduce `--batch-size` to 1, shorten the job by splitting the FASTA at record boundaries, or use `--device cpu`.
+- **Output exists.** Choose another path. reLocNT creates new files and preserves existing ones.
 
-```bash
-#!/bin/bash
-#SBATCH --job-name=relocnt
-#SBATCH --cpus-per-task=2
-#SBATCH --mem=8G
-#SBATCH --time=00:20:00
-
-source /path/to/relocnt/.venv/bin/activate
-relocnt precursors.fasta --out positions.tsv --mature-fasta mature.fasta --embeddings embeddings.h5
-```
-
-Embedding a large proteome is the part worth sending to a GPU node. Do that once, keep
-the HDF5, and score from it.
-
-There is no cloud-provisioning section here on purpose: the work is too small to be worth
-renting a machine for.
-
-## Checking an install
-
-```bash
-relocnt-selfcheck
-```
-
-It rescores the five bundled proteins from their bundled embeddings on CPU, compares the
-predictions against the expected output, and reports how many have their observed start
-inside the set. The shipped release gives three of five at nominal 80 per cent and four of
-five at nominal 90 per cent, and prints `release reproduces the shipped example exactly`.
-A mismatch exits non-zero.
+[Back to the quick start](../README.md)

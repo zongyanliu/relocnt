@@ -18,3 +18,15 @@ tmp-*/
 !example/plant_example.fasta
 dist/
 .venv/
+.venv-*/
+build/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+/example.tsv
+/demo.tsv
+/positions.tsv
+/sites.tsv
+/encoded.tsv
+/docker-*.tsv

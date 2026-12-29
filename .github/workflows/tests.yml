@@ -1,0 +1,61 @@
+name: Installation and prediction
+"on":
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheel:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: "2"
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CPU PyTorch
+        if: runner.os != 'macOS'
+        run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Install macOS PyTorch
+        if: runner.os == 'macOS'
+        run: python -m pip install torch
+      - name: Build and install the wheel
+        run: |
+          python -m pip wheel --no-deps --wheel-dir dist .
+          python -m pip install --no-index --find-links dist --no-deps relocnt
+          python -m pip install numpy h5py
+          python -m pip check
+      - name: Test the installed package outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          relocnt --devices
+          relocnt-selfcheck
+          relocnt --example --out example.tsv --mature-fasta mature.fasta
+          python -m unittest discover -v -s "${{ github.workspace }}/tests"
+      - name: Verify archived comparisons
+        run: python benchmark/score.py --check
+      - name: Save the tested wheel
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: relocnt-wheel
+          path: dist/*.whl
+          if-no-files-found: error
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t relocnt:cpu .
+      - run: docker run --rm --network none --entrypoint relocnt-selfcheck relocnt:cpu

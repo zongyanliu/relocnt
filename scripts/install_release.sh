@@ -1,34 +1,29 @@
 #!/usr/bin/env bash
-# Install relocnt from the wheel attached to the matching GitHub release.
-# Run inside an activated virtual environment.
+# Install the current checkout or a supplied local wheel into an active environment.
 set -euo pipefail
-
-VERSION="${RELOCNT_VERSION:-0.2.0}"
-REPO="${RELOCNT_REPO:-zongyanliu/relocnt}"
-WHEEL="relocnt-${VERSION}-py3-none-any.whl"
-URL="https://github.com/${REPO}/releases/download/v${VERSION}/${WHEEL}"
-
-if [[ -z "${VIRTUAL_ENV:-}" ]]; then
-  echo "No virtual environment is active. Run 'uv venv && source .venv/bin/activate' first." >&2
-  exit 1
+if [[ -z "${VIRTUAL_ENV:-}${CONDA_PREFIX:-}" ]]; then
+    echo "Activate a virtual environment first, or use uv sync --locked." >&2
+    exit 1
 fi
-
-tmp="$(mktemp -d)"
-trap 'rm -rf "$tmp"' EXIT
-
-if [[ -f "dist/${WHEEL}" ]]; then
-  echo "Using the local wheel dist/${WHEEL}"
-  cp "dist/${WHEEL}" "$tmp/"
+if [[ $# -gt 1 || ( $# -eq 1 && ( "$1" != *.whl || ! -f "$1" ) ) ]]; then
+    echo "Usage: bash scripts/install_release.sh [path/to/relocnt.whl]" >&2
+    exit 2
+fi
+target="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
+if python -m pip --version >/dev/null 2>&1; then
+    install=(python -m pip install)
+elif command -v uv >/dev/null 2>&1; then
+    install=(uv pip install --python "$(python -c 'import sys;print(sys.executable)')")
 else
-  echo "Downloading ${URL}"
-  curl -fL --retry 3 -o "$tmp/${WHEEL}" "$URL"
+    echo "Install pip or uv in the environment first." >&2
+    exit 1
 fi
-
-# The CPU index must be used on its own for torch; combined with PyPI it loses to the
-# CUDA build, which is several gigabytes larger and no faster for this head.
-pip install --index-url https://download.pytorch.org/whl/cpu torch
-pip install "$tmp/${WHEEL}"
-
-echo
-echo "Checking that the release reproduces."
+if ! python -c 'import torch' 2>/dev/null; then
+    if [[ "$(uname -s)" == Darwin ]]; then
+        "${install[@]}" torch
+    else
+        "${install[@]}" torch --index-url https://download.pytorch.org/whl/cpu
+    fi
+fi
+"${install[@]}" "$target"
 relocnt-selfcheck

@@ -1,18 +1,20 @@
-"""End-to-end wall time of the released tool, and of the external comparators,
-on the 166-protein panel. Run from a checkout with relocnt importable."""
-import subprocess, sys, time, os, pathlib, json
-FA = sys.argv[1]
-OUT = pathlib.Path(sys.argv[2])
-def timed(label, cmd, **kw):
-    t = time.time(); r = subprocess.run(cmd, capture_output=True, text=True, **kw)
-    return dict(tool=label, seconds=round(time.time() - t, 1), returncode=r.returncode)
-rows = []
-for dev in ('cuda', 'cpu'):
-    o = f'/tmp/relocnt_timing_{dev}.tsv'
-    if os.path.exists(o): os.remove(o)
-    rows.append(timed(f'reLocNT ({dev})',
-                      [sys.executable, '-m', 'relocnt.predict', FA, '--out', o,
-                       '--device', dev]))
-OUT.write_text('\t'.join(rows[0]) + '\n' +
-               '\n'.join('\t'.join(str(r[k]) for k in rows[0]) for r in rows) + '\n')
-print(json.dumps(rows, indent=1))
+"""Time the prediction CLI using an input FASTA and a new TSV path."""
+
+import csv
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+fasta, output = sys.argv[1:]
+with tempfile.TemporaryDirectory() as directory, open(output, "x", newline="") as handle:
+    results = csv.writer(handle, delimiter="\t")
+    results.writerow(["tool", "seconds", "returncode"])
+    for device in ("cuda", "cpu"):
+        dest = Path(directory) / f"{device}.tsv"
+        start = time.perf_counter()
+        process = subprocess.run([sys.executable, "-m", "relocnt.predict", fasta,
+                                  "--out", str(dest), "--device", device])
+        results.writerow([f"reLocNT ({device})", round(time.perf_counter() - start, 1),
+                          process.returncode])

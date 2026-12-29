@@ -24,7 +24,7 @@ dependencies = [
 [project.optional-dependencies]
 # The language model is needed only to embed sequences. Scoring from precomputed
 # embeddings, and the self-check, run without it.
-embed = ["esm>=3.0"]
+embed = ["esm>=3.2.1,<4"]
 
 [project.scripts]
 relocnt = "relocnt.predict:main"
@@ -33,10 +33,9 @@ relocnt-selfcheck = "relocnt.selfcheck:main"
 [project.urls]
 Repository = "https://github.com/zongyanliu/relocnt"
 
-# uv resolves torch from the CPU index. Passing the CPU index together with PyPI on the
-# command line does not work: PyPI wins and the CUDA build is installed instead.
+# Keep the locked CPU environment separate from hardware-specific pip installs.
 [tool.uv.sources]
-torch = { index = "pytorch-cpu" }
+torch = { index = "pytorch-cpu", marker = "sys_platform != 'darwin'" }
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
@@ -51,4 +50,4 @@ packages = ["relocnt"]
 "example" = "relocnt/example"
 
 [tool.hatch.build.targets.sdist]
-include = ["relocnt", "release", "example", "benchmark", "docs", "README.md", "LICENSE"]
+include = ["relocnt", "release", "example", "tests", "README.md", "LICENSE"]
