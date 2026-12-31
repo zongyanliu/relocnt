@@ -77,7 +77,7 @@ relocnt example/plant_example.fasta --device auto --out encoded.tsv
 
 ## Conda
 
-The environment file creates a Python environment with pip. Install PyTorch for your hardware as in [pip](#pip), then install reLocNT. Substitute `mamba` for `conda` if preferred.
+The environment file creates a Python environment with pip. Install PyTorch for your hardware as in [pip](#pip), then install reLocNT. Micromamba also supports the same environment file.
 
 ```sh
 conda env create -f environment.yml
@@ -88,6 +88,15 @@ relocnt-selfcheck
 ```
 
 This example uses the Linux/Windows CPU index. On macOS use `python -m pip install torch` instead. For a GPU, replace the torch command with the vendor-specific one.
+
+Some Conda installations also contact Anaconda default channels, which may require agreement to additional terms. For a conda-forge-only installation use a configured conda-forge environment or Micromamba. The following commands create a separate Linux CPU environment without shell activation.
+
+```sh
+micromamba env create -f environment.yml -n relocnt-cpu
+micromamba run -n relocnt-cpu python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+micromamba run -n relocnt-cpu python -m pip install ".[embed]"
+micromamba run -n relocnt-cpu relocnt-selfcheck
+```
 
 ## Wheel
 

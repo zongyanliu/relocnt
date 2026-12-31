@@ -9,51 +9,54 @@
 
 ---
 
-## No-Install Option (1-Click Google Colab)
+## Google Colab
 
-Want to upload a FASTA file without installing Python or PyTorch locally? Click the badge above to open **[`notebooks/reLocNT_Colab.ipynb`](https://colab.research.google.com/github/zongyanliu/relocnt/blob/main/notebooks/reLocNT_Colab.ipynb)** in Google Colab (free T4 GPU supported).
+[Open the notebook](https://colab.research.google.com/github/zongyanliu/relocnt/blob/main/notebooks/reLocNT_Colab.ipynb) and run the five steps in order. The default demo uses five bundled proteins and cached features on CPU. You can also paste a sequence or upload a FASTA file, choose an analysis and download a ZIP with the predictions, mature sequences and plots. A GPU is optional.
 
----
+Only upload sequences you can process on a hosted runtime. To keep your data on your own computer, use the local installation below.
 
-## Quick Start (Local / Server)
+## Quick start on a computer or server
 
-Choose **Option A** if you want to run `reLocNT` on your own FASTA files (automatically downloads and runs ESM-C 600M), or **Option B** for a lightweight offline test without PyTorch/ESM-C.
+**No GPU is required.** Use a fresh 64-bit Python 3.12 environment. [Installation options](docs/alternative_installation_methods.md) cover pip, uv, Conda, Micromamba, Docker and local wheels. See also the [繁體中文指南](docs/zh-TW.md).
 
-### Option A: Run on your own FASTA files (Recommended)
-
-Install `relocnt` with the `[embed]` extra (includes PyTorch + ESM-C 600M support; works on both **NVIDIA GPU** and **CPU**):
+For a CPU-only install on Linux or Windows, install CPU PyTorch first. This avoids unnecessary NVIDIA downloads. On macOS, use `python -m pip install torch` instead. If you already have compatible PyTorch or plan to use a [GPU build](docs/alternative_installation_methods.md#choose-a-device), skip this step.
 
 ```bash
-pip install "relocnt[embed] @ git+https://github.com/zongyanliu/relocnt.git@v0.3.0"
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 ```
 
-Verify installation:
+### Option A · Predict your own FASTA
+
+Install the [v0.3.0 wheel](https://github.com/zongyanliu/relocnt/releases/tag/v0.3.0) with the encoder extra. This works without Git.
 
 ```bash
+python -m pip install "relocnt[embed] @ https://github.com/zongyanliu/relocnt/releases/download/v0.3.0/relocnt-0.3.0-py3-none-any.whl"
 relocnt-selfcheck
-```
-
-Predict mature N-termini directly from any FASTA file (streaming inference; ~3.3 GiB host RAM even for a full proteome):
-
-```bash
-# GPU (recommended for large FASTA files)
-relocnt predict my_proteins.fasta --device cuda --out preds.tsv
-
-# CPU (suitable for small/targeted sets, ~3.3 s per protein)
 relocnt predict my_proteins.fasta --device cpu --out preds.tsv
 ```
 
-### Option B: Lightweight offline self-check & demo (No ESM-C download)
+The first FASTA prediction downloads about 2.4 GB of ESM-C 600M weights unless they are already cached. Replace `my_proteins.fasta` with your own precursors. The TSV includes `mature_start`, `score` and `mature_sequence`. Use a new output path for every run.
 
-If you only want to verify the packaged weights and inspect example outputs without downloading ESM-C:
+For installations from the tagged Git source, substitute `python -m pip install "relocnt[embed] @ git+https://github.com/zongyanliu/relocnt.git@v0.3.0"` for the first command above.
+
+For larger inputs on NVIDIA hardware, use CUDA-enabled PyTorch and a larger batch.
 
 ```bash
-pip install https://github.com/zongyanliu/relocnt/releases/download/v0.3.0/relocnt-0.3.0-py3-none-any.whl
+relocnt --devices
+relocnt predict my_proteins.fasta --device cuda --batch-size 4 --out preds_gpu.tsv
+```
+
+### Option B · Try five proteins offline
+
+The base wheel needs PyTorch, NumPy and h5py. The example uses bundled embeddings and runs offline after installation without downloading the ESM-C model.
+
+```bash
+python -m pip install https://github.com/zongyanliu/relocnt/releases/download/v0.3.0/relocnt-0.3.0-py3-none-any.whl
 relocnt-selfcheck
 relocnt scan-edits --example --out-dir demo --markdown
 ```
 
-For Conda, Docker, and alternative installation instructions, see [`docs/alternative_installation_methods.md`](docs/alternative_installation_methods.md).
+Expect `Passed: 5/5`. Open `demo/summary.tsv` or `demo/report.md`. For new sequences and substitutions, install the encoder extra from Option A.
 
 ---
 
@@ -63,7 +66,7 @@ For Conda, Docker, and alternative installation instructions, see [`docs/alterna
 
 ### 1. Fast triage & local-region confidence (`--summary-only`)
 
-On the 388-protein benchmark, the top-1 score better ranks exact single-residue hits (AUROC **0.708** vs. 0.654), whereas summing softmax probability within ±2 residues of the top call (`pm2_mass`) raises ±2-aa region reliability AUROC from **0.685 to 0.767** (+0.083, 95% CI +0.041 to +0.126).
+On the 388-protein benchmark with a separate fit, the top-1 score better ranks exact single-residue hits (AUROC **0.708** vs. 0.654), whereas summing softmax probability within ±2 residues of the top call (`pm2_mass`) raises ±2-aa region reliability AUROC from **0.685 to 0.767** (+0.083, 95% CI +0.041 to +0.126).
 
 ```bash
 # Compute top-1, pm2_mass, entropy, triage bands, and N-degron shift flags (skips mutagenesis)
@@ -72,21 +75,21 @@ relocnt scan-edits my_proteins.fasta --summary-only --out-dir results
 
 ### 2. Local-window mutagenesis for construct review (`P5–P4′`)
 
-Scan single-residue substitutions around the predicted cleavage site (default offsets `-5` to `+3`, covering `P5–P4′`, with a default 50-sequence guard):
+The default window spans `-5` to `+3` (P5–P4′). Replace `PROTEIN_ID` with the first word of a FASTA header. All `scan-edits` modes, including `--summary-only`, accept at most 50 selected sequences by default. For larger sets, use `predict` or select a subset with `--ids`. See the [scan guide](docs/scan-edits.md) for limits and output definitions.
 
 ```bash
-# Construct safety check (up to 7 targeted substitutions per protein)
-relocnt scan-edits my_proteins.fasta --ids PROTEIN_ID --mode construct --out-dir edits_out --markdown
+# Construct review (up to 7 targeted substitutions per protein)
+relocnt scan-edits my_proteins.fasta --ids PROTEIN_ID --mode construct --out-dir construct_out --markdown
 
-# Alanine scan across the 9-residue window (9 substitutions)
-relocnt scan-edits my_proteins.fasta --ids PROTEIN_ID --mode ala --out-dir edits_out --markdown
+# Alanine scan across the 9-residue window (up to 9 substitutions)
+relocnt scan-edits my_proteins.fasta --ids PROTEIN_ID --mode ala --out-dir ala_out --markdown
 
-# Full saturation mutagenesis across the window (171 substitutions; GPU recommended)
-relocnt scan-edits my_proteins.fasta --ids PROTEIN_ID --mode sat --device cuda --out-dir edits_out --markdown
+# Full saturation mutagenesis across the window (up to 171 substitutions, GPU recommended)
+relocnt scan-edits my_proteins.fasta --ids PROTEIN_ID --mode sat --device auto --out-dir sat_out --markdown
 ```
 
-Outputs in `--out-dir`:
-- `summary.tsv`: Wild-type `top1_pos`, `top1_score`, `triage_band`, `pm2_mass`, `site_entropy`, Rule A/B N-degron classes, `±1` shift-flip risk, and top candidate edits.
+Each output directory contains these files.
+- `summary.tsv`: Wild-type `wt_top1_pos`, `wt_top1_score`, `triage_band`, `pm2_mass`, `site_entropy`, Rule A/B N-degron classes, `±1` shift-flip risk, and top candidate edits.
 - `mutants.tsv`: Per-mutant site predictions, score deltas, shift status, and `edit_tag` (`STABILIZING_SAFE`, `SHARPENING`, `DISRUPTIVE`, `NEUTRAL`).
 - `report.md` (with `--markdown`): Human-readable construct review summary.
 
@@ -94,10 +97,10 @@ Outputs in `--out-dir`:
 
 ## Interpreting Scores & Recommended Workflow
 
-1. **Establish organellar targeting independently** (e.g., via [DeepLoc 2.1](https://services.healthtech.dtu.dk/services/DeepLoc-2.1/) or experimental evidence). `reLocNT` has **no abstention class** and always returns a start position in residues `2–200`.
-2. **Use both `top1_score` and `pm2_mass` as triage/ranking scores** (not calibrated posterior probabilities):
-   - **`> 0.6` (`HIGH`)**: High exact-match accuracy, though localization conflicts (non-organellar DeepLoc or TargetP SP calls) should be routed to manual review rather than automatically deleted.
-   - **`0.2–0.6` (`AMBIGUOUS_PM2`)**: Exact single-residue accuracy drops due to multi-start trimming, while `±2 aa` accuracy remains 82%–85%; inspect `pm2_mass` and the top two candidate positions jointly.
+1. **Establish organellar targeting independently** (e.g., via [DeepLoc 2.1](https://services.healthtech.dtu.dk/services/DeepLoc-2.1/) or experimental evidence). `reLocNT` has **no abstention class** and returns a start position from residue 2 through the shorter of residue 200 and the precursor end.
+2. **Rank exact calls by the peak score and nearby calls by `pm2_mass`.** Both scores are uncalibrated. Only the peak score (`wt_top1_score` in the scan summary, `score` in predictions) determines the triage band.
+   - **`> 0.6` (`HIGH`)**: Check for localization conflicts even with a high score.
+   - **`0.2–0.6` (`AMBIGUOUS_PM2`)**: Inspect both leading positions and `pm2_mass`. In this band, 68/80 primary and 179/219 expanded-panel calls fell within two residues.
    - **`< 0.2` (`MANUAL_REVIEW`)**: Low confidence; manual inspection is advised.
 3. **Scope boundaries**:
    - Primary evaluation scope is **plant organellar precursors** (predominantly plastid cTPs) with mature starts within residues `2–200`.
