@@ -1,96 +1,112 @@
 # reLocNT
 
-Predict the first residue of the mature protein from a plant precursor already assigned to a plastid or mitochondrion. Each result includes a one-based position, a ranked list of alternatives and the mature sequence.
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/zongyanliu/relocnt/blob/main/notebooks/reLocNT_Colab.ipynb)
+[![Release](https://img.shields.io/github/v/release/zongyanliu/relocnt)](https://github.com/zongyanliu/relocnt/releases/tag/v0.3.0)
 
-[Installation](docs/alternative_installation_methods.md) · [Scan edits](docs/scan-edits.md) · [GPU setup](docs/alternative_installation_methods.md#choose-a-device) · [Input and output](docs/usage.md) · [Benchmarks](docs/REPORT.md) · [繁體中文](docs/zh-TW.md)
+**Coordinate-audited prediction of plant organellar mature N-termini by minimal linear decoding of frozen protein language models.**
 
-## Install v0.3.0
+`reLocNT` predicts the **one-based first mature residue** (and outputs the implied mature protein sequence) for plant chloroplast (cTP) and mitochondrial (mTP) precursors using a frozen **ESM-C 600M** encoder and a **17,280-weight** width-15 linear convolution (averaged across three seeds).
 
-For the packaged version, use a fresh Python 3.12 environment with [PyTorch for your device](docs/alternative_installation_methods.md#choose-a-device). The [release wheel](https://github.com/zongyanliu/relocnt/releases/tag/v0.3.0) includes the three linear heads and five cached examples.
+---
 
-```sh
-python -m pip install https://github.com/zongyanliu/relocnt/releases/download/v0.3.0/relocnt-0.3.0-py3-none-any.whl
+## No-Install Option (1-Click Google Colab)
+
+Want to upload a FASTA file without installing Python or PyTorch locally? Click the badge above to open **[`notebooks/reLocNT_Colab.ipynb`](https://colab.research.google.com/github/zongyanliu/relocnt/blob/main/notebooks/reLocNT_Colab.ipynb)** in Google Colab (free T4 GPU supported).
+
+---
+
+## Quick Start (Local / Server)
+
+Choose **Option A** if you want to run `reLocNT` on your own FASTA files (automatically downloads and runs ESM-C 600M), or **Option B** for a lightweight offline test without PyTorch/ESM-C.
+
+### Option A: Run on your own FASTA files (Recommended)
+
+Install `relocnt` with the `[embed]` extra (includes PyTorch + ESM-C 600M support; works on both **NVIDIA GPU** and **CPU**):
+
+```bash
+pip install "relocnt[embed] @ git+https://github.com/zongyanliu/relocnt.git@v0.3.0"
+```
+
+Verify installation:
+
+```bash
+relocnt-selfcheck
+```
+
+Predict mature N-termini directly from any FASTA file (streaming inference; ~3.3 GiB host RAM even for a full proteome):
+
+```bash
+# GPU (recommended for large FASTA files)
+relocnt predict my_proteins.fasta --device cuda --out preds.tsv
+
+# CPU (suitable for small/targeted sets, ~3.3 s per protein)
+relocnt predict my_proteins.fasta --device cpu --out preds.tsv
+```
+
+### Option B: Lightweight offline self-check & demo (No ESM-C download)
+
+If you only want to verify the packaged weights and inspect example outputs without downloading ESM-C:
+
+```bash
+pip install https://github.com/zongyanliu/relocnt/releases/download/v0.3.0/relocnt-0.3.0-py3-none-any.whl
 relocnt-selfcheck
 relocnt scan-edits --example --out-dir demo --markdown
 ```
 
-Open `demo/summary.tsv` for wild-type scores or `demo/report.md` for a short report. These examples run offline after installation. To use your own FASTA, install the [encoder extra](docs/alternative_installation_methods.md#wheel).
+For Conda, Docker, and alternative installation instructions, see [`docs/alternative_installation_methods.md`](docs/alternative_installation_methods.md).
 
-## Run from source with uv
+---
 
-Use Python 3.12 and [uv](https://docs.astral.sh/uv/getting-started/installation/). Run these commands in a terminal on Linux, macOS or Windows. If you downloaded a source archive, start in the extracted folder and skip the first two lines.
+## New in v0.3.0: `pm2_mass` & `scan-edits`
 
-```sh
-git clone https://github.com/zongyanliu/relocnt.git
-cd relocnt
-uv sync --locked
-uv run --no-sync relocnt-selfcheck
-uv run --no-sync relocnt --example --out example.tsv
+`reLocNT v0.3.0` retains the exact same frozen encoder, linear weights, and byte-identical `predict` / `selfcheck` outputs as `v0.2.0`, while adding the zero-retraining `scan-edits` subcommand:
+
+### 1. Fast triage & local-region confidence (`--summary-only`)
+
+On the 388-protein benchmark, the top-1 score better ranks exact single-residue hits (AUROC **0.708** vs. 0.654), whereas summing softmax probability within ±2 residues of the top call (`pm2_mass`) raises ±2-aa region reliability AUROC from **0.685 to 0.767** (+0.083, 95% CI +0.041 to +0.126).
+
+```bash
+# Compute top-1, pm2_mass, entropy, triage bands, and N-degron shift flags (skips mutagenesis)
+relocnt scan-edits my_proteins.fasta --summary-only --out-dir results
 ```
 
-Installation needs network access. The example uses bundled embeddings and runs on CPU without downloading a language model. The self-check should report `Passed: 5/5`. The first two rows of `example.tsv` give these results.
+### 2. Local-window mutagenesis for construct review (`P5–P4′`)
 
-| Protein | Precursor length | Mature start | Score | Mature length |
-|---|---:|---:|---:|---:|
-| X1b_mTP_physcomitrium_20f58695 | 502 | 37 | 0.197903 | 466 |
-| X1b_cTP_maize_010685cd | 370 | 142 | 0.509508 | 229 |
+Scan single-residue substitutions around the predicted cleavage site (default offsets `-5` to `+3`, covering `P5–P4′`, with a default 50-sequence guard):
 
-A start of **37** removes residues 1–36. Scores rank candidate positions within a protein. They cannot establish localization or confirm a cleavage event.
+```bash
+# Construct safety check (up to 7 targeted substitutions per protein)
+relocnt scan-edits my_proteins.fasta --ids PROTEIN_ID --mode construct --out-dir edits_out --markdown
 
-## Predict from FASTA
+# Alanine scan across the 9-residue window (9 substitutions)
+relocnt scan-edits my_proteins.fasta --ids PROTEIN_ID --mode ala --out-dir edits_out --markdown
 
-For CPU inference, add the encoder to the same environment. The first run retrieves ESM-C 600M weights, approximately 2.4 GB. Start with the supplied FASTA, then replace it with your own.
-
-```sh
-uv sync --locked --extra embed
-uv run --no-sync relocnt --devices
-uv run --no-sync relocnt example/plant_example.fasta --device cpu --out sites.tsv --mature-fasta mature.fasta
+# Full saturation mutagenesis across the window (171 substitutions; GPU recommended)
+relocnt scan-edits my_proteins.fasta --ids PROTEIN_ID --mode sat --device cuda --out-dir edits_out --markdown
 ```
 
-Use a new output filename for each run. For larger inputs use `--batch-size 4` and increase it if memory permits. The program streams records in input order. It accepts plain or gzipped FASTA.
+Outputs in `--out-dir`:
+- `summary.tsv`: Wild-type `top1_pos`, `top1_score`, `triage_band`, `pm2_mass`, `site_entropy`, Rule A/B N-degron classes, `±1` shift-flip risk, and top candidate edits.
+- `mutants.tsv`: Per-mutant site predictions, score deltas, shift status, and `edit_tag` (`STABILIZING_SAFE`, `SHARPENING`, `DISRUPTIVE`, `NEUTRAL`).
+- `report.md` (with `--markdown`): Human-readable construct review summary.
 
-**Using a GPU?** Follow the [accelerator installation steps](docs/alternative_installation_methods.md#choose-a-device) in a separate environment. The locked uv setup selects CPU wheels on Linux and Windows. After installing the matching PyTorch build, run the following commands in the activated environment.
+---
 
-```sh
-relocnt --devices
-relocnt precursors.fasta --device auto --batch-size 4 --out sites.tsv
-```
+## Interpreting Scores & Recommended Workflow
 
-## Review mature starts and single substitutions
+1. **Establish organellar targeting independently** (e.g., via [DeepLoc 2.1](https://services.healthtech.dtu.dk/services/DeepLoc-2.1/) or experimental evidence). `reLocNT` has **no abstention class** and always returns a start position in residues `2–200`.
+2. **Use both `top1_score` and `pm2_mass` as triage/ranking scores** (not calibrated posterior probabilities):
+   - **`> 0.6` (`HIGH`)**: High exact-match accuracy, though localization conflicts (non-organellar DeepLoc or TargetP SP calls) should be routed to manual review rather than automatically deleted.
+   - **`0.2–0.6` (`AMBIGUOUS_PM2`)**: Exact single-residue accuracy drops due to multi-start trimming, while `±2 aa` accuracy remains 82%–85%; inspect `pm2_mass` and the top two candidate positions jointly.
+   - **`< 0.2` (`MANUAL_REVIEW`)**: Low confidence; manual inspection is advised.
+3. **Scope boundaries**:
+   - Primary evaluation scope is **plant organellar precursors** (predominantly plastid cTPs) with mature starts within residues `2–200`.
+   - `scan-edits` reports model-based sequence sensitivity and Rule A/B N-degron classifications; it does **not** predict *in vivo* protein stability or half-life.
 
-With the encoder installed, run `relocnt scan-edits` on independently localized precursors. In a uv checkout, prefix each command with `uv run --no-sync` after installing the embed extra.
+---
 
-```sh
-relocnt scan-edits precursors.fasta --summary-only --out-dir wild-types
-relocnt scan-edits precursors.fasta --mode construct --out-dir edits --markdown
-```
+## Citation
 
-Use `summary.tsv` to rank exact starts by `wt_top1_score`. To rank calls within **±2 residues**, use `pm2_mass`, the summed score at the peak and up to two valid candidates on each side. A high local sum with a modest peak means several nearby positions share the score. Both scores are uncalibrated.
+If you use `reLocNT` in your research, please cite:
 
-| Mode | Single substitutions per precursor | Maximum in the default window |
-|---|---|---:|
-| `construct` (default) | A, S, V, G or T at P1′ and existing Arg to Ala at P2 or P3 | 7 |
-| `ala` | Each non-alanine residue to alanine | 9 |
-| `sat` | Each standard residue to its 19 alternatives | 171 |
-
-The default `--window -5:3` covers P5 through P4′, with the predicted mature start at offset 0. Each substitution requires a new encoder pass without retraining. The default limit is **50 selected sequences**. Use `--ids` to select FASTA identifiers. The `--summary-only` option skips all substitutions.
-
-Check `mutants.tsv` for changes at the original site and shifts in the predicted peak. N-degron flags describe sequence groups. Neither those flags nor edit tags such as `STABILIZING_SAFE` predict in vivo stability, half-life or import efficiency. See [scan settings and output definitions](docs/scan-edits.md).
-
-## Choose a workflow
-
-| Goal | Start here |
-|---|---|
-| Install with pip, Conda, a local wheel or Docker | [Installation options](docs/alternative_installation_methods.md) |
-| Use cached HDF5 features or a local encoder | [Offline prediction](docs/usage.md#cached-features) |
-| Select a particular GPU or diagnose a missing device | [Device selection](docs/alternative_installation_methods.md#choose-a-device) |
-| Interpret positions or handle short proteins | [Output columns](docs/usage.md#output) |
-| Check the reported results | [Evaluation panels](docs/REPORT.md) and [analysis scripts](docs/pipeline_notes.md) |
-
-## Model and scope
-
-A width-15 linear convolution scores frozen ESM-C 600M residue features. Each of three heads has 17,280 weights. reLocNT averages their position distributions and returns the highest-scoring site. The encoder sees up to 1,022 residues. Candidate starts span positions 2 through 200 or the precursor end, whichever comes first.
-
-Every valid input receives a site, even a protein outside the intended compartments. Filter for localization first. On the 166-protein primary panel, the supplied head recovered **85 exact starts** and **127 within two residues**. Of those proteins, 150 were plastid precursors. The [expanded evaluation](docs/REPORT.md) used a separate fit.
-
-[Model settings](release/model.json) · [Source license](LICENSE) · [ESM-C 600M](https://huggingface.co/biohub/ESMC-600M)
+> Liu Z-Y, Buckler ES. Coordinate-audited prediction of plant organellar mature N-termini by minimal linear decoding of frozen protein language models. *ISMB/ECCB 2027 Proceedings* (*Bioinformatics*), 2027.
