@@ -40,6 +40,8 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           relocnt --devices
+          relocnt scan-edits --help
+          relocnt scan-edits --example --out-dir wild-types --markdown
           relocnt-selfcheck
           relocnt --example --out example.tsv --mature-fasta mature.fasta
           python -m unittest discover -v -s "${{ github.workspace }}/tests"
@@ -59,3 +61,4 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build -t relocnt:cpu .
       - run: docker run --rm --network none --entrypoint relocnt-selfcheck relocnt:cpu
+      - run: docker run --rm --network none relocnt:cpu scan-edits --example --out-dir /tmp/wild-types

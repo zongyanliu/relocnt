@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "relocnt"
-version = "0.2.0"
+version = "0.3.0"
 description = "Recovery of mature N-termini for plant organellar proteins"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -27,7 +27,7 @@ dependencies = [
 embed = ["esm>=3.2.1,<4"]
 
 [project.scripts]
-relocnt = "relocnt.predict:main"
+relocnt = "relocnt.cli:main"
 relocnt-selfcheck = "relocnt.selfcheck:main"
 
 [project.urls]
@@ -50,4 +50,4 @@ packages = ["relocnt"]
 "example" = "relocnt/example"
 
 [tool.hatch.build.targets.sdist]
-include = ["relocnt", "release", "example", "tests", "README.md", "LICENSE"]
+include = ["relocnt", "release", "example", "tests", "docs/scan-edits.md", "README.md", "LICENSE"]

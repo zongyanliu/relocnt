@@ -27,6 +27,19 @@ uv run --no-sync relocnt precursors.fasta --device cpu --out sites.tsv --mature-
 
 `sites.tsv` 的 `mature_start` 從 1 起算，`mature_sequence` 是預測的成熟序列。`score` 用來比較同一條蛋白質的候選位置。模型只搜尋第 2 至第 200 位。為保護既有結果，每次執行請使用新的輸出檔名。
 
+## 檢查切點附近的分數和單點替換
+
+v0.3.0 的離線範例可用 `uv run --no-sync relocnt scan-edits --example --out-dir demo --markdown`。自己的 FASTA 需要先安裝上方的 embed 套件。
+
+```sh
+uv run --no-sync relocnt scan-edits precursors.fasta --summary-only --out-dir wild
+uv run --no-sync relocnt scan-edits precursors.fasta --mode construct --out-dir edits --markdown
+```
+
+讀取 `summary.tsv` 時，精確切點看 `wt_top1_score`，前後兩位以內的區域看 `pm2_mass`。兩者皆為未校準的排序分數。`--summary-only` 只算原序列。要比較替換，從 `mutants.tsv` 查看原位分數變化及切點是否偏移。
+
+預設選取上限為 50 條，可用 `--ids` 指定蛋白。預設視窗涵蓋 P5 到 P4′。每條序列的 `construct`、`ala`、`sat` 模式分別最多計算 7、9、171 次單點替換。N-degron 標記只表示序列分組，無法判定體內穩定度或半衰期。[完整欄位與判讀界線](scan-edits.md)
+
 ## 使用 GPU
 
 建議為 GPU 另開一個 Python 3.12 環境。依 [PyTorch 安裝頁](https://pytorch.org/get-started/locally/) 選擇符合驅動程式的版本，再從專案根目錄執行下列指令。Linux 和 Windows 的 `uv sync` 使用 CPU 版 PyTorch，請避免在已設定 GPU 的環境執行。

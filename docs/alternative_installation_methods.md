@@ -91,15 +91,22 @@ This example uses the Linux/Windows CPU index. On macOS use `python -m pip insta
 
 ## Wheel
 
-Build from this checkout using `uv build --wheel`, or download the `relocnt-wheel` artifact from a successful [installation workflow](https://github.com/zongyanliu/relocnt/actions/workflows/tests.yml) and extract its wheel into `dist/`. In an activated environment with the appropriate PyTorch build installed, run the following from the folder containing `dist`.
+Install the published wheel with the encoder in an activated environment with a compatible PyTorch build.
 
 ```sh
-python -m pip install dist/relocnt-0.2.0-py3-none-any.whl
+python -m pip install "relocnt[embed] @ https://github.com/zongyanliu/relocnt/releases/download/v0.3.0/relocnt-0.3.0-py3-none-any.whl"
+relocnt scan-edits --help
+```
+
+For a local install, build with `uv build --wheel` or download the [wheel](https://github.com/zongyanliu/relocnt/releases/tag/v0.3.0) into `dist/`. Run these commands from the parent folder.
+
+```sh
+python -m pip install dist/relocnt-0.3.0-py3-none-any.whl
 relocnt-selfcheck
 relocnt --example --out demo.tsv
 ```
 
-Add the encoder with `python -m pip install "dist/relocnt-0.2.0-py3-none-any.whl[embed]"`. On Linux or macOS the optional helper `bash scripts/install_release.sh` uses a local wheel when supplied as an argument and otherwise installs from the current checkout. It requires an active virtual environment or Conda environment.
+Add the encoder with `python -m pip install "dist/relocnt-0.3.0-py3-none-any.whl[embed]"`. On Linux or macOS the optional helper `bash scripts/install_release.sh` uses a local wheel when supplied as an argument and otherwise installs from the current checkout. It requires an active virtual environment or Conda environment.
 
 ## Docker
 
