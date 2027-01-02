@@ -13,11 +13,15 @@
 
 [Open reLocNT in Google Colab](https://colab.research.google.com/github/zongyanliu/relocnt/blob/main/notebooks/reLocNT_Colab.ipynb). Run the three steps in order. You can use the notebook directly without saving a copy to Google Drive.
 
-1. **Choose your input.** Run Step 1 and click **Choose Files** to upload a FASTA file. To paste a protein or try the tomato, moss and maize examples, change **Source** to **Paste sequence** or **Examples (all three)** before running Step 1.
-2. **Predict the mature start.** Leave **Protein IDs** blank to include every sequence, then run Step 2. The default analysis switches to batch prediction above 50 proteins. Each substitution scan accepts up to 50 proteins per run.
-3. **Download the results.** In Step 3, choose a CSV table, the mature sequences in FASTA format or a ZIP with all tables and plots, then run the cell.
+**Before you run** &nbsp; Colab may ask whether you trust this notebook because it comes from GitHub. Use **Show code** to review each step. reLocNT processes your input in the Colab runtime and does not require you to mount Google Drive or provide an API key.
 
-The first prediction in a new runtime downloads the ESM-C model (about 2.4 GB), including when you use the examples. A GPU is optional.
+1. **Choose your input.** Run Step 1 and click **Choose Files** to upload a FASTA file. To paste a protein or try the tomato, moss and maize examples, change **Source** to **Paste sequence** or **Examples (all three)** before running Step 1.
+2. **Choose analyses.** Keep **Predict_mature_start** for a quick prediction, check several analyses, or check **Run_all_analyses** to run all five at once. Leave **Protein_IDs** blank to include every sequence, then run Step 2.
+3. **Download the results.** Run Step 3 to get one ZIP with a combined CSV, mature sequences, plots and a folder of detailed tables for each analysis. You can also download just the CSV or mature FASTA.
+
+The default prediction switches to batch mode above 50 proteins. Any selection that includes a substitution scan, including **Run_all_analyses**, accepts up to 50 proteins. To try all five analyses on a large file, enter a few comma-separated IDs from Step 1.
+
+The first prediction in a new runtime downloads the ESM-C model (about 2.4 GB), including when you use the examples. A GPU is optional and helps most with the saturation scan.
 
 Only upload sequences you can process on a hosted runtime. To keep your data on your own computer, use the local installation below.
 
