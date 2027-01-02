@@ -11,7 +11,13 @@
 
 ## Google Colab
 
-[Open the notebook](https://colab.research.google.com/github/zongyanliu/relocnt/blob/main/notebooks/reLocNT_Colab.ipynb) and run the five steps in order. The default demo uses five bundled proteins and cached features on CPU. You can also paste a sequence or upload a FASTA file, choose an analysis and download a ZIP with the predictions, mature sequences and plots. A GPU is optional.
+[Open reLocNT in Google Colab](https://colab.research.google.com/github/zongyanliu/relocnt/blob/main/notebooks/reLocNT_Colab.ipynb). Run the three steps in order. You can use the notebook directly without saving a copy to Google Drive.
+
+1. **Choose your input.** Run Step 1 and click **Choose Files** to upload a FASTA file. To paste a protein or try the tomato, moss and maize examples, change **Source** to **Paste sequence** or **Examples (all three)** before running Step 1.
+2. **Predict the mature start.** Leave **Protein IDs** blank to include every sequence, then run Step 2. The default analysis switches to batch prediction above 50 proteins. Each substitution scan accepts up to 50 proteins per run.
+3. **Download the results.** In Step 3, choose a CSV table, the mature sequences in FASTA format or a ZIP with all tables and plots, then run the cell.
+
+The first prediction in a new runtime downloads the ESM-C model (about 2.4 GB), including when you use the examples. A GPU is optional.
 
 Only upload sequences you can process on a hosted runtime. To keep your data on your own computer, use the local installation below.
 
